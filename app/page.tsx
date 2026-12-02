@@ -2,20 +2,20 @@
 
 import dynamic from 'next/dynamic';
 
-// Dynamically import the 3D Zigzag Brochure component to ensure 100% client-side WebGL rendering
+// Dynamically import the 3D Zigzag Chart component to ensure 100% client-side WebGL rendering
 const ZigzagBrochure = dynamic(() => import('@/components/ZigzagBrochure'), {
   ssr: false,
   loading: () => (
     <div className="w-full h-screen bg-slate-950 flex flex-col items-center justify-center text-white space-y-4">
       <div className="relative w-16 h-16">
-        <div className="absolute inset-0 rounded-full border-4 border-pink-500/20 animate-ping" />
-        <div className="absolute inset-0 rounded-full border-4 border-t-pink-500 border-r-pink-400 border-b-transparent border-l-transparent animate-spin" />
+        <div className="absolute inset-0 rounded-full border-4 border-amber-500/20 animate-ping" />
+        <div className="absolute inset-0 rounded-full border-4 border-t-amber-400 border-r-emerald-400 border-b-transparent border-l-transparent animate-spin" />
       </div>
-      <p className="text-sm font-semibold tracking-wider text-pink-300 uppercase">
-        Loading 3D ICT Classroom & Zigzag Brochure...
+      <p className="text-sm font-semibold tracking-wider text-amber-300 uppercase">
+        Loading 3D School Stage & Zigzag Chart...
       </p>
       <span className="text-xs text-slate-400">
-        Rendering high-resolution textures & physics hinges
+        Setting up stage curtains, spotlights & accordion chart
       </span>
     </div>
   ),

@@ -4,26 +4,26 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
+  MAIN_CHART_TITLE,
+  CHART_SECTIONS,
   createPanel1CoverCanvas,
-  createPanel2DefinitionCanvas,
-  createPanel3Policies1Canvas,
-  createPanel4Policies2Canvas,
-  createPanel5IssuesHeaderCanvas,
-  createPanel6Issues1Canvas,
-  createPanel7Issues2Canvas,
+  createPanel2PlantsFunctionCanvas,
+  createPanel3CaringPlantsCanvas,
+  createPanel4AnimalsFunctionCanvas,
+  createPanel5CaringAnimalsCanvas,
   createPanel1BackCanvas,
   createPanel2BackCanvas,
   createPanel3BackCanvas,
   createPanel4BackCanvas,
   createPanel5BackCanvas,
-  createPanel6BackCanvas,
-  createPanel7BackCanvas,
 } from '@/lib/brochureTextures';
 import {
-  createChalkboardCanvas,
-  createFloorCanvas,
-  createPosterCanvas,
-} from '@/lib/classroomTextures';
+  createStageFloorCanvas,
+  createCurtainCanvas,
+  createStageBackdropCanvas,
+  createTableclothCanvas,
+  createAuditoriumWallCanvas,
+} from '@/lib/stageTextures';
 import { playPaperRustle, playClickTone } from '@/lib/soundEffects';
 import confetti from 'canvas-confetti';
 import {
@@ -36,21 +36,18 @@ import {
   ZoomIn,
   ZoomOut,
   Info,
-  Users,
-  ShieldCheck,
-  AlertTriangle,
   Compass,
-  FileText,
-  Award,
   Eye,
   EyeOff,
   X,
-  QrCode,
+  Leaf,
+  Sprout,
+  PawPrint,
+  Heart,
 } from 'lucide-react';
-import { ActivityPresenterModal } from './ActivityPresenterModal';
 
 export type FoldMode = 'accordion' | 'unfolded' | 'folded';
-export type ActivePanel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | null;
+export type ActivePanel = 0 | 1 | 2 | 3 | 4 | null;
 
 export default function ZigzagBrochure() {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -65,26 +62,27 @@ export default function ZigzagBrochure() {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [infoOpen, setInfoOpen] = useState<boolean>(false);
   const [uiCollapsed, setUiCollapsed] = useState<boolean>(false);
-  const [activityOpen, setActivityOpen] = useState<boolean>(false);
 
-  // References for Three.js 7-panel kinematics and camera animation
+  // Keep soundEnabled synced in a ref so toggling sound does not recreate the WebGL scene
+  const soundEnabledRef = useRef<boolean>(soundEnabled);
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  // References for Three.js 5-panel kinematics and camera animation
   const animStateRef = useRef({
-    currentAngle1: -0.65,
-    targetAngle1: -0.65,
-    currentAngle2: 1.3,
-    targetAngle2: 1.3,
-    currentAngle3: -1.3,
-    targetAngle3: -1.3,
-    currentAngle4: 1.3,
-    targetAngle4: 1.3,
-    currentAngle5: -1.3,
-    targetAngle5: -1.3,
-    currentAngle6: 1.3,
-    targetAngle6: 1.3,
+    currentAngle1: -0.62,
+    targetAngle1: -0.62,
+    currentAngle2: 1.24,
+    targetAngle2: 1.24,
+    currentAngle3: -1.24,
+    targetAngle3: -1.24,
+    currentAngle4: 1.24,
+    targetAngle4: 1.24,
     currentFlipAngle: 0,
     targetFlipAngle: 0,
-    targetCamPos: new THREE.Vector3(0, 2.4, 6.2),
-    targetLookAt: new THREE.Vector3(0, 1.25, 0),
+    targetCamPos: new THREE.Vector3(0, 2.05, 6.2),
+    targetLookAt: new THREE.Vector3(0, 1.32, 0),
     autoRotate: false,
     animatingCamera: true,
   });
@@ -93,84 +91,74 @@ export default function ZigzagBrochure() {
     animStateRef.current.autoRotate = autoRotate;
   }, [autoRotate]);
 
-  // Handle fold angles & camera target based on foldMode & activePanel & isFlipped
+  // Handle fold angles & camera target based on foldMode, activePanel, and isFlipped
   const updateTargetAnimation = useCallback(
     (mode: FoldMode, panel: ActivePanel, flipped: boolean) => {
-      let a1 = -0.65;
-      let a2 = 1.3;
-      let a3 = -1.3;
-      let a4 = 1.3;
-      let a5 = -1.3;
-      let a6 = 1.3;
+      let a1 = -0.62;
+      let a2 = 1.24;
+      let a3 = -1.24;
+      let a4 = 1.24;
       let camX = 0;
-      let camY = 2.4;
-      let camZ = 6.0;
+      let camY = 2.05;
+      let camZ = 6.2;
       let lookX = 0;
-      let lookY = 1.25;
+      let lookY = 1.32;
       const lookZ = 0;
 
       const flipY = flipped ? Math.PI : 0;
       animStateRef.current.targetFlipAngle = flipY;
 
       if (mode === 'folded') {
-        // Completely folded 7-panel pocket booklet
+        // Completely folded 5-panel booklet
         a1 = -Math.PI + 0.04;
         a2 = Math.PI - 0.05;
         a3 = -Math.PI + 0.05;
         a4 = Math.PI - 0.05;
-        a5 = -Math.PI + 0.05;
-        a6 = Math.PI - 0.05;
         camX = 0;
-        camY = 2.2;
-        camZ = 4.6;
-        lookY = 1.05;
+        camY = 1.85;
+        camZ = 4.4;
+        lookY = 1.26;
       } else if (mode === 'unfolded') {
-        // Fully unfolded 7-panel panoramic presentation
-        a1 = 0.02;
-        a2 = 0.02;
-        a3 = 0.02;
-        a4 = 0.02;
-        a5 = 0.02;
-        a6 = 0.02;
+        // Fully unfolded 5-panel panoramic presentation
+        a1 = 0.015;
+        a2 = 0.015;
+        a3 = 0.015;
+        a4 = 0.015;
         camX = 0;
-        camY = 2.4;
-        camZ = 7.4;
-        lookY = 1.05;
+        camY = 1.95;
+        camZ = 7.1;
+        lookY = 1.28;
       } else {
-        // Classic Standing 7-Panel Zigzag Accordion
-        a1 = -0.65;
-        a2 = 1.3;
-        a3 = -1.3;
-        a4 = 1.3;
-        a5 = -1.3;
-        a6 = 1.3;
+        // Classic Standing 5-Panel Zigzag Accordion
+        a1 = -0.62;
+        a2 = 1.24;
+        a3 = -1.24;
+        a4 = 1.24;
         camX = 0;
-        camY = 2.4;
-        camZ = 6.0;
-        lookY = 1.05;
+        camY = 2.05;
+        camZ = 6.2;
+        lookY = 1.32;
       }
 
-      // Camera adjustments for active panel zoom (framed higher to leave room below for zero text covering)
+      // Close-up reading camera for an active selected panel
       if (panel !== null) {
         if (mode === 'folded') {
-          a1 = 0.02;
-          a2 = 0.02;
-          a3 = 0.02;
-          a4 = 0.02;
-          a5 = 0.02;
-          a6 = 0.02;
+          a1 = 0.015;
+          a2 = 0.015;
+          a3 = 0.015;
+          a4 = 0.015;
         }
 
         const panelOffsets =
           mode === 'accordion'
-            ? [-2.1, -1.4, -0.7, 0.0, 0.7, 1.4, 2.1]
-            : [-3.3, -2.2, -1.1, 0.0, 1.1, 2.2, 3.3];
+            ? [-1.62, -0.81, 0.0, 0.81, 1.62]
+            : [-2.48, -1.24, 0.0, 1.24, 2.48];
         const focusOffset = panelOffsets[panel] ?? 0;
         camX = flipped ? -focusOffset : focusOffset;
-        camY = 1.35;
-        camZ = mode === 'accordion' ? 2.6 : 2.3; // Reading close-up range
+        camY = 1.38;
+        camZ = mode === 'accordion' ? 2.7 : 2.38;
         lookX = flipped ? -focusOffset : focusOffset;
-        lookY = 1.15;
+        lookY = 1.24;
       }
 
       animStateRef.current.animatingCamera = true;
@@ -178,8 +166,6 @@ export default function ZigzagBrochure() {
       animStateRef.current.targetAngle2 = a2;
       animStateRef.current.targetAngle3 = a3;
       animStateRef.current.targetAngle4 = a4;
-      animStateRef.current.targetAngle5 = a5;
-      animStateRef.current.targetAngle6 = a6;
       animStateRef.current.targetCamPos.set(camX, camY, camZ);
       animStateRef.current.targetLookAt.set(lookX, lookY, lookZ);
     },
@@ -190,29 +176,39 @@ export default function ZigzagBrochure() {
     updateTargetAnimation(foldMode, activePanel, isFlipped);
   }, [foldMode, activePanel, isFlipped, updateTargetAnimation]);
 
-  // Set up Three.js Scene
+  // Set up Three.js School Stage Scene
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
     let animationFrameId: number;
-    const width = container.clientWidth > 0 ? container.clientWidth : (typeof window !== 'undefined' ? window.innerWidth : 1200);
-    const height = container.clientHeight > 0 ? container.clientHeight : (typeof window !== 'undefined' ? window.innerHeight : 800);
+    const width =
+      container.clientWidth > 0
+        ? container.clientWidth
+        : typeof window !== 'undefined'
+        ? window.innerWidth
+        : 1200;
+    const height =
+      container.clientHeight > 0
+        ? container.clientHeight
+        : typeof window !== 'undefined'
+        ? window.innerHeight
+        : 800;
 
-    // 1. Scene & Camera (Crisp Bright Classroom Daylight Atmosphere)
+    // 1. Scene & Camera (Warm School Auditorium Stage Atmosphere)
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xf1f5f9);
-    scene.fog = new THREE.FogExp2(0xf1f5f9, 0.012);
+    scene.background = new THREE.Color(0x161014);
+    scene.fog = new THREE.FogExp2(0x161014, 0.022);
 
     const aspect = width / height;
     const initialFov = aspect < 1.0 ? Math.min(75, Math.max(45, (45 / aspect) * 0.72)) : 45;
     const camera = new THREE.PerspectiveCamera(initialFov, aspect, 0.1, 100);
-    camera.position.set(0, 2.4, 5.2);
+    camera.position.set(0, 2.05, 6.2);
 
     // 2. WebGL Renderer
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
-      alpha: true,
+      alpha: false,
       powerPreference: 'high-performance',
     });
     renderer.setSize(width, height);
@@ -220,7 +216,7 @@ export default function ZigzagBrochure() {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 1.15;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
@@ -228,14 +224,14 @@ export default function ZigzagBrochure() {
     container.style.touchAction = 'none';
     container.appendChild(renderer.domElement);
 
-    // 3. Orbit Controls (Responsive touch gestures & close-up reading zoom)
+    // 3. Orbit Controls
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.maxPolarAngle = Math.PI / 2 - 0.02;
-    controls.minDistance = 0.45; // Macro close-up reading range
-    controls.maxDistance = 14.0;
-    controls.target.set(0, 1.25, 0);
+    controls.minDistance = 0.55;
+    controls.maxDistance = 14.5;
+    controls.target.set(0, 1.32, 0);
     controls.enableZoom = true;
     controls.zoomSpeed = 1.2;
     controls.touches = {
@@ -246,7 +242,6 @@ export default function ZigzagBrochure() {
     cameraRef.current = camera;
     controlsRef.current = controls;
 
-    // When the user scrolls the wheel or drags orbit controls, immediately let them control zoom freely
     controls.addEventListener('start', () => {
       animStateRef.current.animatingCamera = false;
     });
@@ -256,370 +251,641 @@ export default function ZigzagBrochure() {
     };
     renderer.domElement.addEventListener('wheel', onWheel, { passive: true });
 
-    // 4. Pure Daylight Lighting Setup
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.95);
+    // 4. Theatrical Yet Crisp & Readable School Stage Lighting
+    const ambientLight = new THREE.AmbientLight(0xfff5e8, 0.85);
     scene.add(ambientLight);
 
-    const sunLight = new THREE.DirectionalLight(0xffffff, 2.4);
-    sunLight.position.set(-8, 9, 4);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 2048;
-    sunLight.shadow.mapSize.height = 2048;
-    sunLight.shadow.camera.near = 0.5;
-    sunLight.shadow.camera.far = 30;
-    sunLight.shadow.camera.left = -8;
-    sunLight.shadow.camera.right = 8;
-    sunLight.shadow.camera.top = 8;
-    sunLight.shadow.camera.bottom = -8;
-    sunLight.shadow.bias = -0.00005;
-    sunLight.shadow.normalBias = 0.02; // Prevents shadow acne / banding
-    scene.add(sunLight);
+    const hemiLight = new THREE.HemisphereLight(0xfff1d6, 0x2a1812, 0.55);
+    scene.add(hemiLight);
 
-    const fillLight = new THREE.DirectionalLight(0xd0e3ff, 0.8);
-    fillLight.position.set(5, 8, -2);
-    scene.add(fillLight);
+    // Front Stage Key Light (bright, even clarity across the zigzag chart)
+    const frontKeyLight = new THREE.DirectionalLight(0xfffaf0, 1.85);
+    frontKeyLight.position.set(2.5, 6.8, 6.2);
+    frontKeyLight.castShadow = true;
+    frontKeyLight.shadow.mapSize.width = 2048;
+    frontKeyLight.shadow.mapSize.height = 2048;
+    frontKeyLight.shadow.camera.near = 0.5;
+    frontKeyLight.shadow.camera.far = 30;
+    frontKeyLight.shadow.camera.left = -9;
+    frontKeyLight.shadow.camera.right = 9;
+    frontKeyLight.shadow.camera.top = 9;
+    frontKeyLight.shadow.camera.bottom = -9;
+    frontKeyLight.shadow.bias = -0.00005;
+    frontKeyLight.shadow.normalBias = 0.02;
+    scene.add(frontKeyLight);
 
-    const spotLight = new THREE.SpotLight(0xffffff, 1.4, 14, Math.PI / 4, 0.35, 1);
-    spotLight.position.set(0, 5.5, 2.5);
-    spotLight.target.position.set(0, 1.25, 0);
-    scene.add(spotLight);
-    scene.add(spotLight.target);
+    // Warm Center Stage Spotlight
+    const centerSpot = new THREE.SpotLight(0xffe8b6, 3.2, 22, Math.PI / 4.2, 0.45, 1.0);
+    centerSpot.position.set(0, 6.2, 3.2);
+    centerSpot.target.position.set(0, 1.2, 0);
+    scene.add(centerSpot);
+    scene.add(centerSpot.target);
 
-    // 5. CLASSROOM ENVIRONMENT
-    const classroomGroup = new THREE.Group();
+    // Side Stage Fill Spotlights (Warm Gold Left & Cool Daylight Right)
+    const leftSpot = new THREE.SpotLight(0xffd79a, 1.9, 20, Math.PI / 3.5, 0.55, 1.1);
+    leftSpot.position.set(-5.2, 5.6, 2.8);
+    leftSpot.target.position.set(-1.5, 1.0, -1.0);
+    scene.add(leftSpot);
+    scene.add(leftSpot.target);
 
-    // Floor
-    const floorTexture = new THREE.CanvasTexture(createFloorCanvas());
-    floorTexture.wrapS = THREE.RepeatWrapping;
-    floorTexture.wrapT = THREE.RepeatWrapping;
-    floorTexture.repeat.set(5, 5);
+    const rightSpot = new THREE.SpotLight(0xffe6cc, 1.9, 20, Math.PI / 3.5, 0.55, 1.1);
+    rightSpot.position.set(5.2, 5.6, 2.8);
+    rightSpot.target.position.set(1.5, 1.0, -1.0);
+    scene.add(rightSpot);
+    scene.add(rightSpot.target);
 
-    const floorGeo = new THREE.PlaneGeometry(32, 28);
-    const floorMat = new THREE.MeshStandardMaterial({
-      map: floorTexture,
-      roughness: 0.5,
-      metalness: 0.05,
+    // Subtle Rim Light behind the chart so the backdrop & curtains glow warmly
+    const backdropLight = new THREE.PointLight(0xffd89b, 2.2, 16, 1.4);
+    backdropLight.position.set(0, 4.4, -3.4);
+    scene.add(backdropLight);
+
+    // ====================================================
+    // 5. SCHOOL AUDITORIUM STAGE ENVIRONMENT
+    // ====================================================
+    const stageGroup = new THREE.Group();
+    const STAGE_Y = -1.1; // Top surface of the wooden stage deck
+    const AUD_FLOOR_Y = -2.35; // Lower auditorium floor level
+
+    // Generate procedural stage textures
+    const stageFloorTex = new THREE.CanvasTexture(createStageFloorCanvas());
+    stageFloorTex.colorSpace = THREE.SRGBColorSpace;
+    stageFloorTex.wrapS = THREE.RepeatWrapping;
+    stageFloorTex.wrapT = THREE.RepeatWrapping;
+    stageFloorTex.repeat.set(5, 3);
+
+    const sideCurtainTex = new THREE.CanvasTexture(createCurtainCanvas(false));
+    sideCurtainTex.colorSpace = THREE.SRGBColorSpace;
+    sideCurtainTex.wrapS = THREE.RepeatWrapping;
+    sideCurtainTex.wrapT = THREE.ClampToEdgeWrapping;
+
+    const valanceCurtainTex = new THREE.CanvasTexture(createCurtainCanvas(true));
+    valanceCurtainTex.colorSpace = THREE.SRGBColorSpace;
+    valanceCurtainTex.wrapS = THREE.RepeatWrapping;
+    valanceCurtainTex.wrapT = THREE.ClampToEdgeWrapping;
+    valanceCurtainTex.repeat.set(3, 1);
+
+    const backdropTex = new THREE.CanvasTexture(createStageBackdropCanvas());
+    backdropTex.colorSpace = THREE.SRGBColorSpace;
+
+    const tableclothTex = new THREE.CanvasTexture(createTableclothCanvas());
+    tableclothTex.colorSpace = THREE.SRGBColorSpace;
+    tableclothTex.wrapS = THREE.RepeatWrapping;
+    tableclothTex.repeat.set(2, 1);
+
+    const audWallTex = new THREE.CanvasTexture(createAuditoriumWallCanvas());
+    audWallTex.colorSpace = THREE.SRGBColorSpace;
+    audWallTex.wrapS = THREE.RepeatWrapping;
+    audWallTex.wrapT = THREE.RepeatWrapping;
+    audWallTex.repeat.set(4, 2);
+
+    const stageTextures = [
+      stageFloorTex,
+      sideCurtainTex,
+      valanceCurtainTex,
+      backdropTex,
+      tableclothTex,
+      audWallTex,
+    ];
+
+    // 5A. Raised Wooden Stage Deck
+    const stageDeckGeo = new THREE.BoxGeometry(18.4, 1.25, 10.2);
+    const stageTopMat = new THREE.MeshStandardMaterial({
+      map: stageFloorTex,
+      roughness: 0.36,
+      metalness: 0.08,
     });
-    const floor = new THREE.Mesh(floorGeo, floorMat);
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(0, -0.01, 2);
-    floor.receiveShadow = true;
-    classroomGroup.add(floor);
-
-    // Back Wall
-    const backWallGeo = new THREE.PlaneGeometry(28, 12);
-    const backWallMat = new THREE.MeshStandardMaterial({
-      color: 0xf3efe6,
-      roughness: 0.9,
+    const stageFasciaMat = new THREE.MeshStandardMaterial({
+      color: 0x3b1f12,
+      roughness: 0.72,
+      metalness: 0.06,
     });
-    const backWall = new THREE.Mesh(backWallGeo, backWallMat);
-    backWall.position.set(0, 5, -5.4);
-    backWall.receiveShadow = true;
-    classroomGroup.add(backWall);
+    const stageDeck = new THREE.Mesh(stageDeckGeo, [
+      stageFasciaMat,
+      stageFasciaMat,
+      stageTopMat, // +Y top wooden stage surface
+      stageFasciaMat,
+      stageFasciaMat, // +Z front stage apron wall
+      stageFasciaMat,
+    ]);
+    stageDeck.position.set(0, STAGE_Y - 0.625, -0.9);
+    stageDeck.receiveShadow = true;
+    stageGroup.add(stageDeck);
 
-    // Lower Wainscoting Trim
-    const wainscotGeo = new THREE.PlaneGeometry(28, 1.2);
-    const wainscotMat = new THREE.MeshStandardMaterial({
-      color: 0x8b5a3c,
-      roughness: 0.7,
+    // Brass/Gold Front Stage Edge Trim
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xeab308,
+      roughness: 0.3,
+      metalness: 0.75,
     });
-    const wainscot = new THREE.Mesh(wainscotGeo, wainscotMat);
-    wainscot.position.set(0, 0.6, -5.37);
-    classroomGroup.add(wainscot);
+    const stageLipTrim = new THREE.Mesh(new THREE.BoxGeometry(18.45, 0.08, 0.1), goldMat);
+    stageLipTrim.position.set(0, STAGE_Y - 0.03, 4.21);
+    stageGroup.add(stageLipTrim);
 
-    // Chalkboard Frame
-    const frameGeo = new THREE.BoxGeometry(7.6, 3.9, 0.06);
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x5a381e, roughness: 0.6 });
-    const boardFrame = new THREE.Mesh(frameGeo, frameMat);
-    boardFrame.position.set(-0.6, 3.4, -5.3);
-    classroomGroup.add(boardFrame);
-
-    // Blackboard / Chalkboard (with polygonOffset to prevent blinking)
-    const chalkboardTex = new THREE.CanvasTexture(createChalkboardCanvas());
-    chalkboardTex.colorSpace = THREE.SRGBColorSpace;
-    const boardGeo = new THREE.PlaneGeometry(7.4, 3.7);
-    const boardMat = new THREE.MeshStandardMaterial({
-      map: chalkboardTex,
-      roughness: 0.7,
-      metalness: 0.02,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    });
-    const chalkboard = new THREE.Mesh(boardGeo, boardMat);
-    chalkboard.position.set(-0.6, 3.4, -5.25);
-    classroomGroup.add(chalkboard);
-
-    // Chalkboard Tray with chalk sticks & eraser
-    const trayGeo = new THREE.BoxGeometry(7.4, 0.06, 0.22);
-    const trayMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.3, roughness: 0.5 });
-    const tray = new THREE.Mesh(trayGeo, trayMat);
-    tray.position.set(-0.6, 1.52, -5.14);
-    classroomGroup.add(tray);
-
-    const eraserGeo = new THREE.BoxGeometry(0.35, 0.06, 0.12);
-    const eraserMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 });
-    const eraser = new THREE.Mesh(eraserGeo, eraserMat);
-    eraser.position.set(1.5, 1.58, -5.14);
-    classroomGroup.add(eraser);
-
-    // Poster Frame & Poster
-    const posterFrameGeo = new THREE.BoxGeometry(2.1, 2.8, 0.04);
-    const posterFrameMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
-    const posterFrame = new THREE.Mesh(posterFrameGeo, posterFrameMat);
-    posterFrame.position.set(5.2, 3.4, -5.32);
-    classroomGroup.add(posterFrame);
-
-    const posterTex = new THREE.CanvasTexture(createPosterCanvas());
-    posterTex.colorSpace = THREE.SRGBColorSpace;
-    const posterGeo = new THREE.PlaneGeometry(2.0, 2.7);
-    const posterMat = new THREE.MeshStandardMaterial({
-      map: posterTex,
-      roughness: 0.4,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    });
-    const poster = new THREE.Mesh(posterGeo, posterMat);
-    poster.position.set(5.2, 3.4, -5.28);
-    classroomGroup.add(poster);
-
-    // Wall Clock
-    const clockGroup = new THREE.Group();
-    clockGroup.position.set(-0.6, 5.8, -5.3);
-    const clockRimGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.08, 32);
-    const clockRimMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 });
-    const clockRim = new THREE.Mesh(clockRimGeo, clockRimMat);
-    clockRim.rotation.x = Math.PI / 2;
-    clockGroup.add(clockRim);
-
-    const clockFaceGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.09, 32);
-    const clockFaceMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
-    const clockFace = new THREE.Mesh(clockFaceGeo, clockFaceMat);
-    clockFace.rotation.x = Math.PI / 2;
-    clockGroup.add(clockFace);
-
-    const hourHandGeo = new THREE.BoxGeometry(0.03, 0.22, 0.02);
-    const handMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
-    const hourHand = new THREE.Mesh(hourHandGeo, handMat);
-    hourHand.rotation.z = -Math.PI / 3;
-    hourHand.position.set(-0.06, 0.08, 0.05);
-    clockGroup.add(hourHand);
-
-    const minHandGeo = new THREE.BoxGeometry(0.02, 0.32, 0.02);
-    const minHand = new THREE.Mesh(minHandGeo, handMat);
-    minHand.rotation.z = -Math.PI / 2;
-    minHand.position.set(0.12, 0.0, 0.05);
-    clockGroup.add(minHand);
-    classroomGroup.add(clockGroup);
-
-    // Left Window Wall
-    const windowWall = new THREE.Group();
-    windowWall.position.set(-9.0, 0, 0);
-    windowWall.rotation.y = Math.PI / 2;
-
-    const winWallMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(28, 12),
-      new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.9 })
+    // Decorative Front Stage Apron Moldings
+    const trimLower = new THREE.Mesh(
+      new THREE.BoxGeometry(18.45, 0.14, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0x261209, roughness: 0.7 })
     );
-    winWallMesh.position.set(0, 5, 0);
-    windowWall.add(winWallMesh);
+    trimLower.position.set(0, AUD_FLOOR_Y + 0.07, 4.21);
+    stageGroup.add(trimLower);
 
-    const windowGlassMat = new THREE.MeshStandardMaterial({
-      color: 0xbae6fd,
-      roughness: 0.1,
-      metalness: 0.8,
-      transparent: true,
-      opacity: 0.45,
+    // Stage Steps on Far Left & Right Wings
+    const stepMat = new THREE.MeshStandardMaterial({
+      map: stageFloorTex,
+      roughness: 0.45,
     });
-    for (let wIdx = -1; wIdx <= 1; wIdx += 2) {
-      const winGeo = new THREE.PlaneGeometry(4.2, 4.0);
-      const winMesh = new THREE.Mesh(winGeo, windowGlassMat);
-      winMesh.position.set(wIdx * 3.5, 4.5, 0.02);
-      windowWall.add(winMesh);
-
-      const wFrame = new THREE.Mesh(
-        new THREE.BoxGeometry(4.4, 4.2, 0.1),
-        new THREE.MeshStandardMaterial({ color: 0xffffff })
-      );
-      wFrame.position.set(wIdx * 3.5, 4.5, 0.04);
-      windowWall.add(wFrame);
-
-      const crossH = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.08, 0.12), new THREE.MeshStandardMaterial({ color: 0xffffff }));
-      crossH.position.set(wIdx * 3.5, 4.5, 0.06);
-      windowWall.add(crossH);
-
-      const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.08, 4.0, 0.12), new THREE.MeshStandardMaterial({ color: 0xffffff }));
-      crossV.position.set(wIdx * 3.5, 4.5, 0.06);
-      windowWall.add(crossV);
-    }
-    classroomGroup.add(windowWall);
-
-    // Right Wall Bookshelf
-    const shelfGroup = new THREE.Group();
-    shelfGroup.position.set(8.5, 0, -1.5);
-    shelfGroup.rotation.y = -Math.PI / 2;
-
-    const bookcaseGeo = new THREE.BoxGeometry(4.0, 5.0, 0.7);
-    const bookcaseMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.8 });
-    const bookcase = new THREE.Mesh(bookcaseGeo, bookcaseMat);
-    bookcase.position.set(0, 2.5, 0);
-    bookcase.castShadow = true;
-    shelfGroup.add(bookcase);
-
-    const bookColors = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b, 0x8b5cf6, 0xec4899, 0x06b6d4];
-    for (let shelf = 0; shelf < 3; shelf++) {
-      for (let b = 0; b < 14; b++) {
-        const bHeight = 0.65 + (b % 3) * 0.1;
-        const bGeo = new THREE.BoxGeometry(0.12, bHeight, 0.5);
-        const bMat = new THREE.MeshStandardMaterial({ color: bookColors[(shelf * 3 + b) % bookColors.length] });
-        const book = new THREE.Mesh(bGeo, bMat);
-        book.position.set(-1.6 + b * 0.24, 1.2 + shelf * 1.3, 0.05);
-        shelfGroup.add(book);
+    [-7.9, 7.9].forEach((sx) => {
+      for (let st = 0; st < 4; st++) {
+        const stepH = 0.28;
+        const stepY = AUD_FLOOR_Y + stepH * (st + 0.5);
+        const stepZ = 5.35 - st * 0.34;
+        const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(1.8, stepH, 0.36), stepMat);
+        stepMesh.position.set(sx, stepY, stepZ);
+        stepMesh.receiveShadow = true;
+        stepMesh.castShadow = true;
+        stageGroup.add(stepMesh);
       }
+    });
+
+    // 5B. Stage Footlights along the Front Lip
+    const hoodMat = new THREE.MeshStandardMaterial({
+      color: 0x18181b,
+      roughness: 0.45,
+      metalness: 0.7,
+    });
+    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe49e });
+    for (let i = -4; i <= 4; i++) {
+      const fx = i * 1.45;
+      const footlight = new THREE.Group();
+      footlight.position.set(fx, STAGE_Y + 0.06, 3.92);
+
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 0.2), hoodMat);
+      hood.rotation.x = 0.25;
+      footlight.add(hood);
+
+      const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.05), bulbMat);
+      bulb.position.set(0, 0.01, -0.09);
+      footlight.add(bulb);
+
+      stageGroup.add(footlight);
     }
-    classroomGroup.add(shelfGroup);
 
-    // Background Student Desks
-    const createStudentDesk = (x: number, z: number) => {
-      const desk = new THREE.Group();
-      desk.position.set(x, 0, z);
+    // 5C. Lower Auditorium Floor & Audience Seating Rows
+    const audFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(34, 24),
+      new THREE.MeshStandardMaterial({ color: 0x211418, roughness: 0.85 })
+    );
+    audFloor.rotation.x = -Math.PI / 2;
+    audFloor.position.set(0, AUD_FLOOR_Y, 10);
+    audFloor.receiveShadow = true;
+    stageGroup.add(audFloor);
 
-      const top = new THREE.Mesh(
-        new THREE.BoxGeometry(2.4, 0.08, 1.4),
-        new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.6 })
-      );
-      top.position.set(0, 1.3, 0);
-      top.castShadow = true;
-      top.receiveShadow = true;
-      desk.add(top);
+    // Center Red Auditorium Aisle Carpet
+    const aisleCarpet = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.4, 14),
+      new THREE.MeshStandardMaterial({ color: 0x6b1020, roughness: 0.9 })
+    );
+    aisleCarpet.rotation.x = -Math.PI / 2;
+    aisleCarpet.position.set(0, AUD_FLOOR_Y + 0.01, 10.5);
+    stageGroup.add(aisleCarpet);
 
-      const legMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
-      for (let lx = -1.0; lx <= 1.0; lx += 2.0) {
-        for (let lz = -0.55; lz <= 0.55; lz += 1.1) {
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.3, 12), legMat);
-          leg.position.set(lx, 0.65, lz);
-          leg.castShadow = true;
-          desk.add(leg);
-        }
+    // Classic Burgundy School Auditorium Chairs (Left & Right blocks, below stage height)
+    const seatVelvetMat = new THREE.MeshStandardMaterial({ color: 0x7f1325, roughness: 0.82 });
+    const seatWoodMat = new THREE.MeshStandardMaterial({ color: 0x3b2216, roughness: 0.65 });
+    const rowZs = [6.4, 8.1, 9.8];
+    rowZs.forEach((rz) => {
+      [-6.6, -5.4, -4.2, -3.0, -1.9, 1.9, 3.0, 4.2, 5.4, 6.6].forEach((cx) => {
+        const chair = new THREE.Group();
+        chair.position.set(cx, AUD_FLOOR_Y, rz);
+
+        const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.14, 0.72), seatVelvetMat);
+        seatBase.position.set(0, 0.48, 0);
+        chair.add(seatBase);
+
+        const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.68, 0.12), seatVelvetMat);
+        seatBack.position.set(0, 0.82, 0.32);
+        seatBack.rotation.x = 0.08;
+        chair.add(seatBack);
+
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 0.5), seatWoodMat);
+        legL.position.set(-0.44, 0.26, 0.05);
+        chair.add(legL);
+
+        const legR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 0.5), seatWoodMat);
+        legR.position.set(0.44, 0.26, 0.05);
+        chair.add(legR);
+
+        stageGroup.add(chair);
+      });
+    });
+
+    // 5D. School Stage Backdrop Banner & Rear Stage Wall
+    const backWall = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 11),
+      new THREE.MeshStandardMaterial({ color: 0x160f12, roughness: 0.92 })
+    );
+    backWall.position.set(0, 3.2, -5.75);
+    stageGroup.add(backWall);
+
+    const backdropGeo = new THREE.PlaneGeometry(13.8, 6.5);
+    const backdropMat = new THREE.MeshStandardMaterial({
+      map: backdropTex,
+      roughness: 0.68,
+      metalness: 0.04,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    const backdropBanner = new THREE.Mesh(backdropGeo, backdropMat);
+    backdropBanner.position.set(0, 2.35, -5.35);
+    stageGroup.add(backdropBanner);
+
+    // Top Gold Hanging Rod for the Backdrop Banner
+    const bannerRod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 14.3, 16), goldMat);
+    bannerRod.rotation.z = Math.PI / 2;
+    bannerRod.position.set(0, 5.65, -5.3);
+    stageGroup.add(bannerRod);
+
+    // 5E. Iconic Crimson Velvet School Stage Curtains (Left, Right, Wings & Valance)
+    const velvetMat = new THREE.MeshStandardMaterial({
+      map: sideCurtainTex,
+      roughness: 0.82,
+      metalness: 0.04,
+      side: THREE.DoubleSide,
+    });
+
+    const valanceMat = new THREE.MeshStandardMaterial({
+      map: valanceCurtainTex,
+      roughness: 0.82,
+      metalness: 0.04,
+      side: THREE.DoubleSide,
+    });
+
+    // Helper to build lush pleated 3D curtain column
+    const createPleatedCurtain = (
+      xCenter: number,
+      zPos: number,
+      widthSpan: number,
+      heightSpan: number,
+      pleats: number
+    ) => {
+      const group = new THREE.Group();
+      const pleatRadius = widthSpan / (pleats * 1.45);
+      for (let i = 0; i < pleats; i++) {
+        const px = -widthSpan / 2 + (i + 0.5) * (widthSpan / pleats);
+        const cyl = new THREE.Mesh(
+          new THREE.CylinderGeometry(pleatRadius, pleatRadius * 1.08, heightSpan, 14),
+          velvetMat
+        );
+        cyl.position.set(px, STAGE_Y + heightSpan / 2, (i % 2) * 0.09);
+        cyl.castShadow = true;
+        cyl.receiveShadow = true;
+        group.add(cyl);
       }
-
-      const chairSeat = new THREE.Mesh(
-        new THREE.BoxGeometry(0.9, 0.06, 0.9),
-        new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.6 })
-      );
-      chairSeat.position.set(0, 0.75, 1.1);
-      chairSeat.castShadow = true;
-      desk.add(chairSeat);
-
-      const chairBack = new THREE.Mesh(
-        new THREE.BoxGeometry(0.9, 0.6, 0.05),
-        new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.6 })
-      );
-      chairBack.position.set(0, 1.25, 1.5);
-      chairBack.castShadow = true;
-      desk.add(chairBack);
-
-      return desk;
+      group.position.set(xCenter, 0, zPos);
+      return group;
     };
 
-    classroomGroup.add(createStudentDesk(-4.8, -1.8));
-    classroomGroup.add(createStudentDesk(4.8, -1.8));
-    classroomGroup.add(createStudentDesk(-5.2, 2.4));
-    classroomGroup.add(createStudentDesk(5.2, 2.4));
+    // Main Front Proscenium Side Curtains
+    stageGroup.add(createPleatedCurtain(-7.8, 3.25, 2.8, 7.6, 6));
+    stageGroup.add(createPleatedCurtain(7.8, 3.25, 2.8, 7.6, 6));
 
-    // MAIN CLASSROOM DESK (Spacious & Clean - NO overlapping laptop or props!)
-    const mainDesk = new THREE.Group();
-    const mainTopGeo = new THREE.BoxGeometry(7.2, 0.12, 3.2);
-    const mainTopMat = new THREE.MeshStandardMaterial({
-      color: 0xdeb887,
-      roughness: 0.55,
+    // Gold Curtain Tie-Back Ropes on Front Side Curtains
+    [-7.3, 7.3].forEach((tx) => {
+      const tieRing = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.055, 12, 28, Math.PI), goldMat);
+      tieRing.position.set(tx, 1.35, 3.35);
+      tieRing.rotation.x = Math.PI / 2;
+      tieRing.rotation.z = tx < 0 ? -0.45 : Math.PI + 0.45;
+      stageGroup.add(tieRing);
+    });
+
+    // Mid-Stage Wing Curtains (Stage Legs) for theatrical depth
+    stageGroup.add(createPleatedCurtain(-7.8, -1.3, 2.1, 7.2, 4));
+    stageGroup.add(createPleatedCurtain(7.8, -1.3, 2.1, 7.2, 4));
+
+    // Grand Top Valance / Header Curtain with Gold Fringe
+    const valance = new THREE.Mesh(new THREE.PlaneGeometry(18.6, 1.85), valanceMat);
+    valance.position.set(0, 5.55, 3.55);
+    stageGroup.add(valance);
+
+    // Subtle curved scalloped valance depth panel behind top valance
+    const valanceBack = new THREE.Mesh(new THREE.BoxGeometry(18.6, 1.5, 0.25), velvetMat);
+    valanceBack.position.set(0, 5.75, 3.38);
+    stageGroup.add(valanceBack);
+
+    // 5F. Proscenium Arch Frame & Auditorium Acoustic Side Walls
+    const archMat = new THREE.MeshStandardMaterial({ color: 0x3a2318, roughness: 0.65 });
+    const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(1.1, 8.8, 0.9), archMat);
+    leftPillar.position.set(-9.4, 2.1, 3.7);
+    stageGroup.add(leftPillar);
+
+    const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(1.1, 8.8, 0.9), archMat);
+    rightPillar.position.set(9.4, 2.1, 3.7);
+    stageGroup.add(rightPillar);
+
+    const topArchBeam = new THREE.Mesh(new THREE.BoxGeometry(20.0, 1.1, 1.0), archMat);
+    topArchBeam.position.set(0, 6.75, 3.7);
+    stageGroup.add(topArchBeam);
+
+    // Gold decorative molding stripes on proscenium pillars
+    [-8.83, 8.83].forEach((gx) => {
+      const pillarGold = new THREE.Mesh(new THREE.BoxGeometry(0.08, 8.2, 0.95), goldMat);
+      pillarGold.position.set(gx, 2.1, 3.7);
+      stageGroup.add(pillarGold);
+    });
+
+    // Acoustic Slatted Auditorium Side Walls
+    const audWallMat = new THREE.MeshStandardMaterial({ map: audWallTex, roughness: 0.85 });
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(24, 11), audWallMat);
+    leftWall.rotation.y = Math.PI / 2;
+    leftWall.position.set(-10.1, 2.8, 3.2);
+    stageGroup.add(leftWall);
+
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(24, 11), audWallMat);
+    rightWall.rotation.y = -Math.PI / 2;
+    rightWall.position.set(10.1, 2.8, 3.2);
+    stageGroup.add(rightWall);
+
+    // 5G. Overhead Stage Lighting Rig / Truss & Spotlight Cans + Soft Light Cones
+    const trussMat = new THREE.MeshStandardMaterial({
+      color: 0x1e2026,
+      roughness: 0.4,
+      metalness: 0.8,
+    });
+    const trussBar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 15.6, 14), trussMat);
+    trussBar.rotation.z = Math.PI / 2;
+    trussBar.position.set(0, 5.25, 2.45);
+    stageGroup.add(trussBar);
+
+    const spotXs = [-4.6, -2.3, 0, 2.3, 4.6];
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0xffe8b0,
+      transparent: true,
+      opacity: 0.042,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    spotXs.forEach((sx) => {
+      const fixture = new THREE.Group();
+      fixture.position.set(sx, 5.05, 2.45);
+
+      const can = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.42, 16), trussMat);
+      can.rotation.x = 0.55;
+      can.rotation.z = -sx * 0.05;
+      fixture.add(can);
+
+      const lens = new THREE.Mesh(
+        new THREE.CircleGeometry(0.15, 16),
+        new THREE.MeshBasicMaterial({ color: 0xfff3c4 })
+      );
+      lens.position.set(sx * -0.02, -0.18, -0.11);
+      lens.rotation.x = Math.PI / 2 + 0.55;
+      fixture.add(lens);
+
+      // Soft volumetric light cone
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.55, 5.4, 24, 1, true), beamMat);
+      cone.position.set(-sx * 0.14, -2.35, -1.25);
+      cone.rotation.x = 0.48;
+      cone.rotation.z = -sx * 0.05;
+      fixture.add(cone);
+
+      stageGroup.add(fixture);
+    });
+
+    // 5H. School Stage Props (Positioned cleanly away from the center Zigzag Chart)
+
+    // 1. Wooden School Podium / Lectern (Stage Left)
+    const podiumGroup = new THREE.Group();
+    podiumGroup.position.set(-5.0, STAGE_Y, 1.35);
+    podiumGroup.rotation.y = 0.28;
+
+    const podiumWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c3317, roughness: 0.52 });
+    const podiumBase = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.1, 0.72), podiumWoodMat);
+    podiumBase.position.set(0, 0.05, 0);
+    podiumBase.castShadow = true;
+    podiumGroup.add(podiumBase);
+
+    const podiumBody = new THREE.Mesh(new THREE.BoxGeometry(0.74, 1.28, 0.46), podiumWoodMat);
+    podiumBody.position.set(0, 0.72, 0);
+    podiumBody.castShadow = true;
+    podiumGroup.add(podiumBody);
+
+    const podiumCrestBar = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.04), goldMat);
+    podiumCrestBar.position.set(0, 1.05, 0.24);
+    podiumGroup.add(podiumCrestBar);
+
+    const podiumTop = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.07, 0.64), podiumWoodMat);
+    podiumTop.position.set(0, 1.4, 0.04);
+    podiumTop.rotation.x = -0.22;
+    podiumTop.castShadow = true;
+    podiumGroup.add(podiumTop);
+
+    // Gooseneck microphone on lectern
+    const micStem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.012, 0.34, 8),
+      trussMat
+    );
+    micStem.position.set(0.24, 1.56, 0.02);
+    micStem.rotation.x = 0.2;
+    podiumGroup.add(micStem);
+
+    const micHead = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), trussMat);
+    micHead.position.set(0.24, 1.72, 0.06);
+    podiumGroup.add(micHead);
+
+    stageGroup.add(podiumGroup);
+
+    // 2. Standing Stage Microphone (Stage Right)
+    const micStandGroup = new THREE.Group();
+    micStandGroup.position.set(4.95, STAGE_Y, 1.55);
+
+    const standBase = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.05, 20), trussMat);
+    standBase.position.set(0, 0.025, 0);
+    standBase.castShadow = true;
+    micStandGroup.add(standBase);
+
+    const standPole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 1.68, 12), trussMat);
+    standPole.position.set(0, 0.86, 0);
+    standPole.castShadow = true;
+    micStandGroup.add(standPole);
+
+    const micCapsule = new THREE.Mesh(
+      new THREE.SphereGeometry(0.045, 14, 14),
+      new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75, roughness: 0.3 })
+    );
+    micCapsule.position.set(0, 1.72, 0.04);
+    micStandGroup.add(micCapsule);
+
+    stageGroup.add(micStandGroup);
+
+    // 3. Stage Floor Wedge Speakers (Far Front Corners)
+    const speakerMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.75 });
+    const grilleMat = new THREE.MeshStandardMaterial({
+      color: 0x27272a,
+      roughness: 0.5,
+      metalness: 0.6,
+    });
+    [
+      { x: -6.1, rotY: 0.45 },
+      { x: 6.1, rotY: -0.45 },
+    ].forEach(({ x, rotY }) => {
+      const wedge = new THREE.Group();
+      wedge.position.set(x, STAGE_Y, 2.75);
+      wedge.rotation.y = rotY;
+
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.42, 0.52), speakerMat);
+      box.position.set(0, 0.21, 0);
+      box.rotation.x = -0.35;
+      box.castShadow = true;
+      wedge.add(box);
+
+      const grille = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.32, 0.04), grilleMat);
+      grille.position.set(0, 0.25, -0.24);
+      grille.rotation.x = -0.35;
+      wedge.add(grille);
+
+      stageGroup.add(wedge);
+    });
+
+    // 4. Ornamental Potted School Stage Plants (Flanking Stage Left & Right)
+    const potMat = new THREE.MeshStandardMaterial({ color: 0x9a4826, roughness: 0.78 });
+    const soilMat = new THREE.MeshStandardMaterial({ color: 0x2c1b12, roughness: 0.95 });
+    const leafDarkMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.6 });
+    const leafBrightMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.55 });
+
+    const createStagePlant = (px: number, pz: number, scale = 1.0) => {
+      const plant = new THREE.Group();
+      plant.position.set(px, STAGE_Y, pz);
+      plant.scale.setScalar(scale);
+
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.26, 0.54, 16), potMat);
+      pot.position.set(0, 0.27, 0);
+      pot.castShadow = true;
+      plant.add(pot);
+
+      const potRim = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.38, 0.08, 16), potMat);
+      potRim.position.set(0, 0.54, 0);
+      plant.add(potRim);
+
+      const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.04, 16), soilMat);
+      soil.position.set(0, 0.55, 0);
+      plant.add(soil);
+
+      // Stylized lush botanical fern/palm fronds
+      for (let f = 0; f < 9; f++) {
+        const angle = (f / 9) * Math.PI * 2;
+        const frondH = 0.72 + (f % 3) * 0.16;
+        const frond = new THREE.Mesh(
+          new THREE.ConeGeometry(0.17, frondH, 6),
+          f % 2 === 0 ? leafDarkMat : leafBrightMat
+        );
+        frond.position.set(
+          Math.cos(angle) * 0.22,
+          0.58 + frondH * 0.38,
+          Math.sin(angle) * 0.22
+        );
+        frond.rotation.z = -Math.cos(angle) * 0.52;
+        frond.rotation.x = Math.sin(angle) * 0.52;
+        frond.castShadow = true;
+        plant.add(frond);
+      }
+
+      // Tall central leaf plume
+      const centerLeaf = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.95, 7), leafBrightMat);
+      centerLeaf.position.set(0, 1.02, 0);
+      plant.add(centerLeaf);
+
+      return plant;
+    };
+
+    stageGroup.add(createStagePlant(-5.7, -3.3, 1.25));
+    stageGroup.add(createStagePlant(5.7, -3.3, 1.25));
+    stageGroup.add(createStagePlant(-6.6, 0.3, 1.05));
+    stageGroup.add(createStagePlant(6.6, 0.3, 1.05));
+
+    // 5I. CENTER STAGE PRESENTATION TABLE (Draped in School Stage Tablecloth)
+    const mainTable = new THREE.Group();
+    const tableW = 7.3;
+    const tableD = 2.65;
+    const tableTopY = 0.12;
+    const tableHeight = tableTopY - STAGE_Y; // 1.22 units standing cleanly on STAGE_Y
+
+    // Draped tablecloth skirt body
+    const skirtMat = new THREE.MeshStandardMaterial({
+      map: tableclothTex,
+      roughness: 0.75,
       metalness: 0.05,
     });
-    const mainTop = new THREE.Mesh(mainTopGeo, mainTopMat);
-    mainTop.position.set(0, 0.06, 0);
-    mainTop.castShadow = true;
-    mainTop.receiveShadow = true;
-    mainDesk.add(mainTop);
-
-    const deskLegMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 });
-    const legCoords = [
-      [-3.3, -1.35],
-      [3.3, -1.35],
-      [-3.3, 1.35],
-      [3.3, 1.35],
-    ];
-    legCoords.forEach(([lx, lz]) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.5, 16), deskLegMat);
-      leg.position.set(lx, -0.68, lz);
-      leg.castShadow = true;
-      mainDesk.add(leg);
-
-      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.04, 16), deskLegMat);
-      foot.position.set(lx, -1.41, lz);
-      mainDesk.add(foot);
+    const tableTopMat = new THREE.MeshStandardMaterial({
+      color: 0x5c101b,
+      roughness: 0.65,
+      metalness: 0.05,
     });
-
-    // Outer desk props placed far to the sides so there is zero overlap with the brochure
-    const penHolder = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.12, 0.1, 0.28, 16),
-      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+    const tableSkirt = new THREE.Mesh(
+      new THREE.BoxGeometry(tableW, tableHeight - 0.04, tableD),
+      [skirtMat, skirtMat, tableTopMat, tableTopMat, skirtMat, skirtMat]
     );
-    penHolder.position.set(-3.1, 0.26, -0.8);
-    penHolder.castShadow = true;
-    mainDesk.add(penHolder);
+    tableSkirt.position.set(0, STAGE_Y + (tableHeight - 0.04) / 2, 0);
+    tableSkirt.castShadow = true;
+    tableSkirt.receiveShadow = true;
+    mainTable.add(tableSkirt);
 
-    const penColors = [0xef4444, 0x3b82f6, 0x10b981];
-    penColors.forEach((col, idx) => {
-      const pen = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.012, 0.012, 0.35, 8),
-        new THREE.MeshStandardMaterial({ color: col })
-      );
-      pen.position.set(-3.1 + (idx - 1) * 0.04, 0.38, -0.8 + (idx % 2) * 0.03);
-      pen.rotation.z = (idx - 1) * 0.15;
-      mainDesk.add(pen);
-    });
-
-    const notebook = new THREE.Mesh(
-      new THREE.BoxGeometry(0.55, 0.03, 0.75),
-      new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.6 })
+    // Polished wooden/gold display mat on top of the presentation table
+    const displayMatTop = new THREE.Mesh(
+      new THREE.BoxGeometry(tableW + 0.08, 0.05, tableD + 0.08),
+      new THREE.MeshStandardMaterial({
+        color: 0x451a03,
+        roughness: 0.45,
+        metalness: 0.08,
+      })
     );
-    notebook.position.set(3.0, 0.13, 0.5);
-    notebook.rotation.y = -0.25;
-    notebook.castShadow = true;
-    mainDesk.add(notebook);
+    displayMatTop.position.set(0, tableTopY - 0.025, 0);
+    displayMatTop.receiveShadow = true;
+    mainTable.add(displayMatTop);
 
-    classroomGroup.add(mainDesk);
-    scene.add(classroomGroup);
+    // Subtle gold trim strip around the front edge of the tabletop
+    const tableGoldTrim = new THREE.Mesh(new THREE.BoxGeometry(tableW + 0.1, 0.025, 0.03), goldMat);
+    tableGoldTrim.position.set(0, tableTopY - 0.025, tableD / 2 + 0.045);
+    mainTable.add(tableGoldTrim);
 
-    // 6. BUILD THE 7-PANEL ZIGZAG ACCORDION BROCHURE MODEL
-    // Panel Dimensions (precisely scaled to fit desk)
-    const panelWidth = 1.15;
-    const panelHeight = 2.25;
-    const panelDepth = 0.012; // Realistic paper cardstock thickness
+    stageGroup.add(mainTable);
+    scene.add(stageGroup);
 
-    // Generate high-resolution CanvasTextures for all 7 panels
+    // ====================================================
+    // 6. BUILD THE 5-PANEL ZIGZAG ACCORDION CHART MODEL
+    // ====================================================
+    const panelWidth = 1.24;
+    const panelHeight = 2.3;
+    const panelDepth = 0.014;
+
     const frontTex0 = new THREE.CanvasTexture(createPanel1CoverCanvas());
-    const frontTex1 = new THREE.CanvasTexture(createPanel2DefinitionCanvas());
-    const frontTex2 = new THREE.CanvasTexture(createPanel3Policies1Canvas());
-    const frontTex3 = new THREE.CanvasTexture(createPanel4Policies2Canvas());
-    const frontTex4 = new THREE.CanvasTexture(createPanel5IssuesHeaderCanvas());
-    const frontTex5 = new THREE.CanvasTexture(createPanel6Issues1Canvas());
-    const frontTex6 = new THREE.CanvasTexture(createPanel7Issues2Canvas());
+    const frontTex1 = new THREE.CanvasTexture(createPanel2PlantsFunctionCanvas());
+    const frontTex2 = new THREE.CanvasTexture(createPanel3CaringPlantsCanvas());
+    const frontTex3 = new THREE.CanvasTexture(createPanel4AnimalsFunctionCanvas());
+    const frontTex4 = new THREE.CanvasTexture(createPanel5CaringAnimalsCanvas());
 
     const backTex0 = new THREE.CanvasTexture(createPanel1BackCanvas());
     const backTex1 = new THREE.CanvasTexture(createPanel2BackCanvas());
     const backTex2 = new THREE.CanvasTexture(createPanel3BackCanvas());
     const backTex3 = new THREE.CanvasTexture(createPanel4BackCanvas());
     const backTex4 = new THREE.CanvasTexture(createPanel5BackCanvas());
-    const backTex5 = new THREE.CanvasTexture(createPanel6BackCanvas());
-    const backTex6 = new THREE.CanvasTexture(createPanel7BackCanvas());
 
-    const textures = [
-      frontTex0, frontTex1, frontTex2, frontTex3, frontTex4, frontTex5, frontTex6,
-      backTex0, backTex1, backTex2, backTex3, backTex4, backTex5, backTex6,
+    const panelTextures = [
+      frontTex0,
+      frontTex1,
+      frontTex2,
+      frontTex3,
+      frontTex4,
+      backTex0,
+      backTex1,
+      backTex2,
+      backTex3,
+      backTex4,
     ];
-    textures.forEach((tex) => {
+
+    panelTextures.forEach((tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.generateMipmaps = true;
       tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -628,20 +894,20 @@ export default function ZigzagBrochure() {
     });
 
     const edgeMaterial = new THREE.MeshStandardMaterial({
-      color: 0xfbf4ea,
-      roughness: 0.7,
-      metalness: 0.02,
+      color: 0xfef3c7,
+      roughness: 0.65,
+      metalness: 0.04,
     });
 
     const createPanelMaterials = (frontTex: THREE.CanvasTexture, backTex: THREE.CanvasTexture) => {
       const frontMat = new THREE.MeshStandardMaterial({
         map: frontTex,
-        roughness: 0.65,
+        roughness: 0.58,
         metalness: 0.03,
       });
       const backMat = new THREE.MeshStandardMaterial({
         map: backTex,
-        roughness: 0.65,
+        roughness: 0.58,
         metalness: 0.03,
       });
       return [
@@ -656,26 +922,25 @@ export default function ZigzagBrochure() {
 
     const panelBoxGeo = new THREE.BoxGeometry(panelWidth, panelHeight, panelDepth);
 
-    // Root Brochure Object
+    // Root Chart Object resting cleanly on top of the stage presentation table
     const brochureRoot = new THREE.Group();
-    brochureRoot.position.set(0, panelHeight / 2 + 0.12, 0);
+    brochureRoot.position.set(0, panelHeight / 2 + tableTopY, 0);
 
     const flipContainer = new THREE.Group();
     brochureRoot.add(flipContainer);
 
-    // Panel 0 (Cover & Members)
+    // Panel 0: Cover & Overview
     const panel0 = new THREE.Mesh(panelBoxGeo, createPanelMaterials(frontTex0, backTex0));
     panel0.castShadow = true;
     panel0.receiveShadow = true;
     panel0.userData = { panelIndex: 0 };
     flipContainer.add(panel0);
 
-    // Hinge 1 (located at right edge of Panel 0)
+    // Hinge 1 -> Panel 1: Plant's Function
     const hinge1 = new THREE.Group();
     hinge1.position.set(panelWidth / 2, 0, 0);
     panel0.add(hinge1);
 
-    // Panel 1 (Definition)
     const panel1 = new THREE.Mesh(panelBoxGeo, createPanelMaterials(frontTex1, backTex1));
     panel1.position.set(panelWidth / 2, 0, 0);
     panel1.castShadow = true;
@@ -683,12 +948,11 @@ export default function ZigzagBrochure() {
     panel1.userData = { panelIndex: 1 };
     hinge1.add(panel1);
 
-    // Hinge 2 (located at right edge of Panel 1)
+    // Hinge 2 -> Panel 2: Caring for Plants
     const hinge2 = new THREE.Group();
     hinge2.position.set(panelWidth, 0, 0);
     hinge1.add(hinge2);
 
-    // Panel 2 (ICT Policies: 1. Data Privacy, 2. Anti-Cybercrime)
     const panel2 = new THREE.Mesh(panelBoxGeo, createPanelMaterials(frontTex2, backTex2));
     panel2.position.set(panelWidth / 2, 0, 0);
     panel2.castShadow = true;
@@ -696,12 +960,11 @@ export default function ZigzagBrochure() {
     panel2.userData = { panelIndex: 2 };
     hinge2.add(panel2);
 
-    // Hinge 3 (located at right edge of Panel 2)
+    // Hinge 3 -> Panel 3: Animals Function
     const hinge3 = new THREE.Group();
     hinge3.position.set(panelWidth, 0, 0);
     hinge2.add(hinge3);
 
-    // Panel 3 (3. Copyright, 4. Responsible Use of Technology)
     const panel3 = new THREE.Mesh(panelBoxGeo, createPanelMaterials(frontTex3, backTex3));
     panel3.position.set(panelWidth / 2, 0, 0);
     panel3.castShadow = true;
@@ -709,12 +972,11 @@ export default function ZigzagBrochure() {
     panel3.userData = { panelIndex: 3 };
     hinge3.add(panel3);
 
-    // Hinge 4 (located at right edge of Panel 3)
+    // Hinge 4 -> Panel 4: Caring for Animals
     const hinge4 = new THREE.Group();
     hinge4.position.set(panelWidth, 0, 0);
     hinge3.add(hinge4);
 
-    // Panel 4 (ICT Issues)
     const panel4 = new THREE.Mesh(panelBoxGeo, createPanelMaterials(frontTex4, backTex4));
     panel4.position.set(panelWidth / 2, 0, 0);
     panel4.castShadow = true;
@@ -722,38 +984,14 @@ export default function ZigzagBrochure() {
     panel4.userData = { panelIndex: 4 };
     hinge4.add(panel4);
 
-    // Hinge 5 (located at right edge of Panel 4)
-    const hinge5 = new THREE.Group();
-    hinge5.position.set(panelWidth, 0, 0);
-    hinge4.add(hinge5);
-
-    // Panel 5 (1. Cyberbullying, 2. Fake News)
-    const panel5 = new THREE.Mesh(panelBoxGeo, createPanelMaterials(frontTex5, backTex5));
-    panel5.position.set(panelWidth / 2, 0, 0);
-    panel5.castShadow = true;
-    panel5.receiveShadow = true;
-    panel5.userData = { panelIndex: 5 };
-    hinge5.add(panel5);
-
-    // Hinge 6 (located at right edge of Panel 5)
-    const hinge6 = new THREE.Group();
-    hinge6.position.set(panelWidth, 0, 0);
-    hinge5.add(hinge6);
-
-    // Panel 6 (3. Internet Addiction, 4. Privacy Issues)
-    const panel6 = new THREE.Mesh(panelBoxGeo, createPanelMaterials(frontTex6, backTex6));
-    panel6.position.set(panelWidth / 2, 0, 0);
-    panel6.castShadow = true;
-    panel6.receiveShadow = true;
-    panel6.userData = { panelIndex: 6 };
-    hinge6.add(panel6);
-
     scene.add(brochureRoot);
 
-    // 7. Raycasting for Click & Hover interactions
+    // ====================================================
+    // 7. Raycasting for Click & Touch Interactions
+    // ====================================================
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
-    const interactivePanels = [panel0, panel1, panel2, panel3, panel4, panel5, panel6];
+    const interactivePanels = [panel0, panel1, panel2, panel3, panel4];
 
     const onPointerMove = (e: MouseEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -762,11 +1000,7 @@ export default function ZigzagBrochure() {
 
       raycaster.setFromCamera(mouse, camera);
       const intersects = raycaster.intersectObjects(interactivePanels, false);
-      if (intersects.length > 0) {
-        renderer.domElement.style.cursor = 'pointer';
-      } else {
-        renderer.domElement.style.cursor = 'grab';
-      }
+      renderer.domElement.style.cursor = intersects.length > 0 ? 'pointer' : 'grab';
     };
 
     const onPointerDown = () => {
@@ -788,11 +1022,10 @@ export default function ZigzagBrochure() {
         const hit = intersects[0].object as THREE.Mesh;
         const pIndex = hit.userData.panelIndex as ActivePanel;
         setActivePanel((prev) => (prev === pIndex ? null : pIndex));
-        if (soundEnabled) playClickTone();
+        if (soundEnabledRef.current) playClickTone();
       }
     };
 
-    // Mobile Touch Tap handling
     let touchStartX = 0;
     let touchStartY = 0;
     let touchStartTime = 0;
@@ -820,7 +1053,7 @@ export default function ZigzagBrochure() {
             const hit = intersects[0].object as THREE.Mesh;
             const pIndex = hit.userData.panelIndex as ActivePanel;
             setActivePanel((prev) => (prev === pIndex ? null : pIndex));
-            if (soundEnabled) playClickTone();
+            if (soundEnabledRef.current) playClickTone();
           }
         }
       }
@@ -836,19 +1069,22 @@ export default function ZigzagBrochure() {
     // 8. Responsive Resize & FOV handler
     const handleResize = () => {
       if (!container) return;
-      const w = container.clientWidth > 0 ? container.clientWidth : (typeof window !== 'undefined' ? window.innerWidth : 1200);
-      const h = container.clientHeight > 0 ? container.clientHeight : (typeof window !== 'undefined' ? window.innerHeight : 800);
+      const w =
+        container.clientWidth > 0
+          ? container.clientWidth
+          : typeof window !== 'undefined'
+          ? window.innerWidth
+          : 1200;
+      const h =
+        container.clientHeight > 0
+          ? container.clientHeight
+          : typeof window !== 'undefined'
+          ? window.innerHeight
+          : 800;
       if (w > 0 && h > 0) {
         const a = w / h;
         camera.aspect = a;
-
-        // Dynamic Responsive FOV adaptation for Mobile Devices
-        if (a < 1.0) {
-          camera.fov = Math.min(75, Math.max(45, (45 / a) * 0.72));
-        } else {
-          camera.fov = 45;
-        }
-
+        camera.fov = a < 1.0 ? Math.min(75, Math.max(45, (45 / a) * 0.72)) : 45;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
       }
@@ -856,40 +1092,33 @@ export default function ZigzagBrochure() {
     window.addEventListener('resize', handleResize);
     requestAnimationFrame(handleResize);
 
-    // 10. Animation Loop
+    // 9. Animation Loop
     const clock = new THREE.Clock();
 
     const animate = () => {
       animationFrameId = requestAnimationFrame(animate);
-      const delta = clock.getDelta();
+      const delta = Math.min(clock.getDelta(), 0.05);
 
-      // Smooth kinematic interpolation for 7-panel accordion folding
       const s = animStateRef.current;
-      const lerpSpeed = 5.0 * delta;
+      const lerpSpeed = 5.2 * delta;
 
       s.currentAngle1 = THREE.MathUtils.lerp(s.currentAngle1, s.targetAngle1, lerpSpeed);
       s.currentAngle2 = THREE.MathUtils.lerp(s.currentAngle2, s.targetAngle2, lerpSpeed);
       s.currentAngle3 = THREE.MathUtils.lerp(s.currentAngle3, s.targetAngle3, lerpSpeed);
       s.currentAngle4 = THREE.MathUtils.lerp(s.currentAngle4, s.targetAngle4, lerpSpeed);
-      s.currentAngle5 = THREE.MathUtils.lerp(s.currentAngle5, s.targetAngle5, lerpSpeed);
-      s.currentAngle6 = THREE.MathUtils.lerp(s.currentAngle6, s.targetAngle6, lerpSpeed);
       s.currentFlipAngle = THREE.MathUtils.lerp(s.currentFlipAngle, s.targetFlipAngle, lerpSpeed);
 
       hinge1.rotation.y = s.currentAngle1;
       hinge2.rotation.y = s.currentAngle2;
       hinge3.rotation.y = s.currentAngle3;
       hinge4.rotation.y = s.currentAngle4;
-      hinge5.rotation.y = s.currentAngle5;
-      hinge6.rotation.y = s.currentAngle6;
       flipContainer.rotation.y = s.currentFlipAngle;
 
-      // Dynamic Auto-Centering of all 7 panels
+      // Dynamic Auto-Centering of all 5 panels
       const t1 = s.currentAngle1;
       const t2 = s.currentAngle2;
       const t3 = s.currentAngle3;
       const t4 = s.currentAngle4;
-      const t5 = s.currentAngle5;
-      const t6 = s.currentAngle6;
 
       const p0x = 0;
       const p0z = 0;
@@ -897,37 +1126,54 @@ export default function ZigzagBrochure() {
       const p1x = panelWidth / 2 + (panelWidth / 2) * Math.cos(t1);
       const p1z = (panelWidth / 2) * Math.sin(t1);
 
-      const p2x = panelWidth / 2 + panelWidth * Math.cos(t1) + (panelWidth / 2) * Math.cos(t1 + t2);
+      const p2x =
+        panelWidth / 2 + panelWidth * Math.cos(t1) + (panelWidth / 2) * Math.cos(t1 + t2);
       const p2z = panelWidth * Math.sin(t1) + (panelWidth / 2) * Math.sin(t1 + t2);
 
-      const p3x = panelWidth / 2 + panelWidth * Math.cos(t1) + panelWidth * Math.cos(t1 + t2) + (panelWidth / 2) * Math.cos(t1 + t2 + t3);
-      const p3z = panelWidth * Math.sin(t1) + panelWidth * Math.sin(t1 + t2) + (panelWidth / 2) * Math.sin(t1 + t2 + t3);
+      const p3x =
+        panelWidth / 2 +
+        panelWidth * Math.cos(t1) +
+        panelWidth * Math.cos(t1 + t2) +
+        (panelWidth / 2) * Math.cos(t1 + t2 + t3);
+      const p3z =
+        panelWidth * Math.sin(t1) +
+        panelWidth * Math.sin(t1 + t2) +
+        (panelWidth / 2) * Math.sin(t1 + t2 + t3);
 
-      const p4x = panelWidth / 2 + panelWidth * Math.cos(t1) + panelWidth * Math.cos(t1 + t2) + panelWidth * Math.cos(t1 + t2 + t3) + (panelWidth / 2) * Math.cos(t1 + t2 + t3 + t4);
-      const p4z = panelWidth * Math.sin(t1) + panelWidth * Math.sin(t1 + t2) + panelWidth * Math.sin(t1 + t2 + t3) + (panelWidth / 2) * Math.sin(t1 + t2 + t3 + t4);
+      const p4x =
+        panelWidth / 2 +
+        panelWidth * Math.cos(t1) +
+        panelWidth * Math.cos(t1 + t2) +
+        panelWidth * Math.cos(t1 + t2 + t3) +
+        (panelWidth / 2) * Math.cos(t1 + t2 + t3 + t4);
+      const p4z =
+        panelWidth * Math.sin(t1) +
+        panelWidth * Math.sin(t1 + t2) +
+        panelWidth * Math.sin(t1 + t2 + t3) +
+        (panelWidth / 2) * Math.sin(t1 + t2 + t3 + t4);
 
-      const p5x = panelWidth / 2 + panelWidth * Math.cos(t1) + panelWidth * Math.cos(t1 + t2) + panelWidth * Math.cos(t1 + t2 + t3) + panelWidth * Math.cos(t1 + t2 + t3 + t4) + (panelWidth / 2) * Math.cos(t1 + t2 + t3 + t4 + t5);
-      const p5z = panelWidth * Math.sin(t1) + panelWidth * Math.sin(t1 + t2) + panelWidth * Math.sin(t1 + t2 + t3) + panelWidth * Math.sin(t1 + t2 + t3 + t4) + (panelWidth / 2) * Math.sin(t1 + t2 + t3 + t4 + t5);
+      const avgX = (p0x + p1x + p2x + p3x + p4x) / 5;
+      const avgZ = (p0z + p1z + p2z + p3z + p4z) / 5;
 
-      const p6x = panelWidth / 2 + panelWidth * Math.cos(t1) + panelWidth * Math.cos(t1 + t2) + panelWidth * Math.cos(t1 + t2 + t3) + panelWidth * Math.cos(t1 + t2 + t3 + t4) + panelWidth * Math.cos(t1 + t2 + t3 + t4 + t5) + (panelWidth / 2) * Math.cos(t1 + t2 + t3 + t4 + t5 + t6);
-      const p6z = panelWidth * Math.sin(t1) + panelWidth * Math.sin(t1 + t2) + panelWidth * Math.sin(t1 + t2 + t3) + panelWidth * Math.sin(t1 + t2 + t3 + t4) + panelWidth * Math.sin(t1 + t2 + t3 + t4 + t5) + (panelWidth / 2) * Math.sin(t1 + t2 + t3 + t4 + t5 + t6);
+      const rotatedCenterX =
+        avgX * Math.cos(s.currentFlipAngle) + avgZ * Math.sin(s.currentFlipAngle);
+      const rotatedCenterZ =
+        -avgX * Math.sin(s.currentFlipAngle) + avgZ * Math.cos(s.currentFlipAngle);
 
-      const avgX = (p0x + p1x + p2x + p3x + p4x + p5x + p6x) / 7;
-      const avgZ = (p0z + p1z + p2z + p3z + p4z + p5z + p6z) / 7;
+      brochureRoot.position.x = THREE.MathUtils.lerp(
+        brochureRoot.position.x,
+        -rotatedCenterX,
+        lerpSpeed
+      );
+      brochureRoot.position.z = THREE.MathUtils.lerp(
+        brochureRoot.position.z,
+        -rotatedCenterZ,
+        lerpSpeed
+      );
 
-      // When flipContainer rotates by currentFlipAngle, its centroid (avgX, avgZ) rotates:
-      // X_world_offset = avgX * cos(angle) + avgZ * sin(angle)
-      // Z_world_offset = -avgX * sin(angle) + avgZ * cos(angle)
-      const rotatedCenterX = avgX * Math.cos(s.currentFlipAngle) + avgZ * Math.sin(s.currentFlipAngle);
-      const rotatedCenterZ = -avgX * Math.sin(s.currentFlipAngle) + avgZ * Math.cos(s.currentFlipAngle);
-
-      brochureRoot.position.x = THREE.MathUtils.lerp(brochureRoot.position.x, -rotatedCenterX, lerpSpeed);
-      brochureRoot.position.z = THREE.MathUtils.lerp(brochureRoot.position.z, -rotatedCenterZ, lerpSpeed);
-
-      // Camera smooth gliding only during auto-transitions (unblocks free user zooming to read)
       if (s.animatingCamera) {
-        camera.position.lerp(s.targetCamPos, 4.0 * delta);
-        controls.target.lerp(s.targetLookAt, 4.0 * delta);
+        camera.position.lerp(s.targetCamPos, 4.2 * delta);
+        controls.target.lerp(s.targetLookAt, 4.2 * delta);
 
         if (
           camera.position.distanceTo(s.targetCamPos) < 0.015 &&
@@ -939,12 +1185,8 @@ export default function ZigzagBrochure() {
         }
       }
 
-      if (s.autoRotate) {
-        controls.autoRotate = true;
-        controls.autoRotateSpeed = 1.2;
-      } else {
-        controls.autoRotate = false;
-      }
+      controls.autoRotate = s.autoRotate;
+      controls.autoRotateSpeed = 1.1;
 
       controls.update();
       renderer.render(scene, camera);
@@ -971,12 +1213,10 @@ export default function ZigzagBrochure() {
         container.removeChild(renderer.domElement);
       }
       renderer.dispose();
-      textures.forEach((t) => t.dispose());
-      floorTexture.dispose();
-      chalkboardTex.dispose();
-      posterTex.dispose();
+      panelTextures.forEach((t) => t.dispose());
+      stageTextures.forEach((t) => t.dispose());
     };
-  }, [soundEnabled]);
+  }, []);
 
   // Action Handlers
   const handleToggleFold = (newMode: FoldMode) => {
@@ -985,10 +1225,10 @@ export default function ZigzagBrochure() {
     if (soundEnabled) playPaperRustle(1.2);
     if (newMode === 'unfolded') {
       confetti({
-        particleCount: 50,
-        spread: 70,
+        particleCount: 45,
+        spread: 65,
         origin: { y: 0.8 },
-        colors: ['#ff4d79', '#f472b6', '#38bdf8', '#fbbf24', '#a855f7'],
+        colors: ['#34d399', '#2dd4bf', '#fbbf24', '#fb7185', '#fef08a'],
       });
     }
   };
@@ -1019,13 +1259,16 @@ export default function ZigzagBrochure() {
     const step = direction === 'in' ? 0.9 : -0.9;
     const newCamPos = camera.position.clone().addScaledVector(dir, step);
     const dist = newCamPos.distanceTo(controls.target);
-    if (dist >= 0.45 && dist <= 12.0) {
+    if (dist >= 0.55 && dist <= 13.0) {
       animStateRef.current.targetCamPos.copy(newCamPos);
       animStateRef.current.targetLookAt.copy(controls.target);
       animStateRef.current.animatingCamera = true;
     }
     if (soundEnabled) playClickTone();
   };
+
+  const currentSection =
+    activePanel !== null && activePanel > 0 ? CHART_SECTIONS[activePanel - 1] : null;
 
   return (
     <div
@@ -1044,21 +1287,21 @@ export default function ZigzagBrochure() {
         className="absolute top-2 sm:top-4 left-2 sm:left-4 right-2 sm:right-4 z-20 flex items-center justify-between pointer-events-none gap-2"
         style={{ position: 'absolute', top: '10px', left: '10px', right: '10px', zIndex: 20 }}
       >
-        <div className="pointer-events-auto flex items-center gap-2 sm:gap-3 bg-black/75 backdrop-blur-md px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-2xl border border-pink-500/30 shadow-lg shadow-pink-950/20 max-w-[55%] sm:max-w-none">
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-pink-500 via-rose-600 to-amber-500 flex items-center justify-center shadow-md flex-shrink-0">
+        <div className="pointer-events-auto flex items-center gap-2 sm:gap-3 bg-black/75 backdrop-blur-md px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-2xl border border-amber-500/30 shadow-lg shadow-amber-950/20 max-w-[55%] sm:max-w-none">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-500 via-emerald-600 to-teal-600 flex items-center justify-center shadow-md flex-shrink-0">
             <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <h1 className="text-xs sm:text-sm font-bold tracking-wide text-pink-100 uppercase truncate">
-                ICT Policies & Issues
+              <h1 className="text-xs sm:text-sm font-bold tracking-wide text-amber-100 uppercase truncate">
+                Animals & Plant’s Function
               </h1>
-              <span className="px-1.5 py-0.5 text-[9px] sm:text-[10px] font-semibold bg-pink-500/20 text-pink-300 border border-pink-500/40 rounded-full hidden md:inline">
-                7-Segment 3D Zigzag
+              <span className="px-1.5 py-0.5 text-[9px] sm:text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded-full hidden md:inline">
+                5-Panel 3D Zigzag
               </span>
             </div>
             <p className="text-[10px] sm:text-xs text-slate-400 hidden sm:block truncate">
-              Interactive WebGL Brochure in ICT Classroom • Group 6
+              Interactive 3D Presentation Chart • School Auditorium Stage
             </p>
           </div>
         </div>
@@ -1075,7 +1318,11 @@ export default function ZigzagBrochure() {
             title={soundEnabled ? 'Mute Sound FX' : 'Enable Sound FX'}
             className="p-1.5 sm:p-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition"
           >
-            {soundEnabled ? <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-pink-400" /> : <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500" />}
+            {soundEnabled ? (
+              <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" />
+            ) : (
+              <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500" />
+            )}
           </button>
 
           <button
@@ -1087,7 +1334,9 @@ export default function ZigzagBrochure() {
             style={{ pointerEvents: 'auto', cursor: 'pointer' }}
             title={autoRotate ? 'Stop Orbiting' : 'Auto-Orbit Scene'}
             className={`p-1.5 sm:p-2 rounded-xl transition ${
-              autoRotate ? 'bg-pink-600/30 text-pink-300 border border-pink-500/40' : 'text-slate-300 hover:bg-white/10'
+              autoRotate
+                ? 'bg-amber-600/30 text-amber-300 border border-amber-500/40'
+                : 'text-slate-300 hover:bg-white/10'
             }`}
           >
             <Compass className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -1124,33 +1373,21 @@ export default function ZigzagBrochure() {
                 : 'text-slate-300 hover:bg-white/10'
             }`}
           >
-            <RotateCcw className={`w-3.5 h-3.5 transition-transform duration-500 ${isFlipped ? 'rotate-180' : ''}`} />
+            <RotateCcw
+              className={`w-3.5 h-3.5 transition-transform duration-500 ${
+                isFlipped ? 'rotate-180' : ''
+              }`}
+            />
             <span className="hidden sm:inline">{isFlipped ? 'Back View' : 'Flip Side'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setActivityOpen(true);
-            }}
-            style={{ pointerEvents: 'auto', cursor: 'pointer' }}
-            title="Launch Interactive Guessing Game (QR Codes for Audience)"
-            className="px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs font-bold rounded-xl flex items-center gap-1.5 bg-gradient-to-r from-pink-600 via-rose-600 to-amber-600 hover:from-pink-500 hover:to-rose-500 text-white shadow-lg shadow-pink-600/30 transition-all active:scale-95"
-          >
-            <QrCode className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white animate-pulse" />
-            <span className="hidden sm:inline">Activity (QR Game)</span>
-            <span className="sm:hidden">Game</span>
           </button>
 
           <button
             type="button"
             onClick={() => setInfoOpen((prev) => !prev)}
             style={{ pointerEvents: 'auto', cursor: 'pointer' }}
-            title="Toggle Panel Details HUD"
+            title="Toggle Chart Text Reader"
             className={`p-1.5 sm:p-2 rounded-xl transition ${
-              infoOpen ? 'bg-pink-500 text-white' : 'text-slate-300 hover:bg-white/10'
+              infoOpen ? 'bg-amber-500 text-white' : 'text-slate-300 hover:bg-white/10'
             }`}
           >
             <Info className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -1158,33 +1395,39 @@ export default function ZigzagBrochure() {
         </div>
       </header>
 
-      {/* Main Accordion Action Bar (Bottom Floating HUD - Mobile Optimized) */}
+      {/* Main Accordion Action Bar (Bottom Floating HUD) */}
       <div
         className="absolute bottom-2 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 pointer-events-none w-[calc(100vw-1rem)] sm:w-auto max-w-[calc(100vw-1rem)] sm:max-w-[calc(100vw-2rem)]"
-        style={{ position: 'absolute', bottom: '10px', left: '50%', transform: 'translateX(-50%)', zIndex: 20 }}
+        style={{
+          position: 'absolute',
+          bottom: '10px',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 20,
+        }}
       >
         {uiCollapsed ? (
           <button
             onClick={() => setUiCollapsed(false)}
-            className="pointer-events-auto flex items-center gap-1.5 bg-black/80 backdrop-blur-xl px-3.5 py-1.5 rounded-2xl border border-pink-500/40 text-xs font-semibold text-pink-300 shadow-2xl hover:bg-black/90 hover:scale-105 transition"
+            className="pointer-events-auto flex items-center gap-1.5 bg-black/80 backdrop-blur-xl px-3.5 py-1.5 rounded-2xl border border-amber-500/40 text-xs font-semibold text-amber-300 shadow-2xl hover:bg-black/90 hover:scale-105 transition"
           >
-            <Eye className="w-3.5 h-3.5 text-pink-400" />
+            <Eye className="w-3.5 h-3.5 text-amber-400" />
             <span>Show Controls</span>
           </button>
         ) : (
-          <div className="pointer-events-auto bg-black/85 backdrop-blur-xl px-2 sm:px-3 py-1.5 sm:py-2 rounded-2xl border border-pink-500/30 shadow-2xl flex flex-col items-center gap-1.5 w-full">
-            {/* Top Row: 7 Panels Selector with Mobile-Optimized Labels */}
+          <div className="pointer-events-auto bg-black/85 backdrop-blur-xl px-2 sm:px-3 py-1.5 sm:py-2 rounded-2xl border border-amber-500/30 shadow-2xl flex flex-col items-center gap-1.5 w-full">
+            {/* Top Row: 5 Panels Selector */}
             <div className="flex items-center gap-1 overflow-x-auto max-w-full py-0.5 scrollbar-none justify-start sm:justify-center w-full">
               <button
                 onClick={() => handleSelectPanel(0)}
                 className={`px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap flex-shrink-0 ${
                   activePanel === 0
-                    ? 'bg-gradient-to-r from-pink-600 to-rose-600 text-white shadow-md'
+                    ? 'bg-gradient-to-r from-amber-600 to-emerald-600 text-white shadow-md'
                     : 'text-slate-300 hover:text-white hover:bg-white/10'
                 }`}
               >
-                <Users className="w-3.5 h-3.5 text-pink-300 flex-shrink-0" />
-                <span className="hidden sm:inline">{isFlipped ? 'Back 1' : 'P1: Cover & Members'}</span>
+                <BookOpen className="w-3.5 h-3.5 text-amber-300 flex-shrink-0" />
+                <span className="hidden sm:inline">{isFlipped ? 'Back 1' : 'P1: Title Cover'}</span>
                 <span className="sm:hidden">P1</span>
               </button>
 
@@ -1192,12 +1435,14 @@ export default function ZigzagBrochure() {
                 onClick={() => handleSelectPanel(1)}
                 className={`px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap flex-shrink-0 ${
                   activePanel === 1
-                    ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md'
+                    ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md'
                     : 'text-slate-300 hover:text-white hover:bg-white/10'
                 }`}
               >
-                <FileText className="w-3.5 h-3.5 text-purple-300 flex-shrink-0" />
-                <span className="hidden sm:inline">{isFlipped ? 'Back 2' : 'P2: Definition'}</span>
+                <Leaf className="w-3.5 h-3.5 text-emerald-300 flex-shrink-0" />
+                <span className="hidden sm:inline">
+                  {isFlipped ? 'Back 2' : 'P2: Plant’s Function'}
+                </span>
                 <span className="sm:hidden">P2</span>
               </button>
 
@@ -1205,12 +1450,14 @@ export default function ZigzagBrochure() {
                 onClick={() => handleSelectPanel(2)}
                 className={`px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap flex-shrink-0 ${
                   activePanel === 2
-                    ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
+                    ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md'
                     : 'text-slate-300 hover:text-white hover:bg-white/10'
                 }`}
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-blue-300 flex-shrink-0" />
-                <span className="hidden sm:inline">{isFlipped ? 'Back 3' : 'P3: Policies (1-2)'}</span>
+                <Sprout className="w-3.5 h-3.5 text-teal-300 flex-shrink-0" />
+                <span className="hidden sm:inline">
+                  {isFlipped ? 'Back 3' : 'P3: Caring for Plants'}
+                </span>
                 <span className="sm:hidden">P3</span>
               </button>
 
@@ -1218,12 +1465,14 @@ export default function ZigzagBrochure() {
                 onClick={() => handleSelectPanel(3)}
                 className={`px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap flex-shrink-0 ${
                   activePanel === 3
-                    ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md'
+                    ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-md'
                     : 'text-slate-300 hover:text-white hover:bg-white/10'
                 }`}
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-teal-300 flex-shrink-0" />
-                <span className="hidden sm:inline">{isFlipped ? 'Back 4' : 'P4: Policies (3-4)'}</span>
+                <PawPrint className="w-3.5 h-3.5 text-amber-300 flex-shrink-0" />
+                <span className="hidden sm:inline">
+                  {isFlipped ? 'Back 4' : 'P4: Animals Function'}
+                </span>
                 <span className="sm:hidden">P4</span>
               </button>
 
@@ -1231,39 +1480,15 @@ export default function ZigzagBrochure() {
                 onClick={() => handleSelectPanel(4)}
                 className={`px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap flex-shrink-0 ${
                   activePanel === 4
-                    ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-md'
+                    ? 'bg-gradient-to-r from-rose-600 to-red-600 text-white shadow-md'
                     : 'text-slate-300 hover:text-white hover:bg-white/10'
                 }`}
               >
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-300 flex-shrink-0" />
-                <span className="hidden sm:inline">{isFlipped ? 'Back 5' : 'P5: ICT Issues'}</span>
+                <Heart className="w-3.5 h-3.5 text-rose-300 flex-shrink-0" />
+                <span className="hidden sm:inline">
+                  {isFlipped ? 'Back 5' : 'P5: Caring for Animals'}
+                </span>
                 <span className="sm:hidden">P5</span>
-              </button>
-
-              <button
-                onClick={() => handleSelectPanel(5)}
-                className={`px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap flex-shrink-0 ${
-                  activePanel === 5
-                    ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md'
-                    : 'text-slate-300 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                <AlertTriangle className="w-3.5 h-3.5 text-red-300 flex-shrink-0" />
-                <span className="hidden sm:inline">{isFlipped ? 'Back 6' : 'P6: Issues (1-2)'}</span>
-                <span className="sm:hidden">P6</span>
-              </button>
-
-              <button
-                onClick={() => handleSelectPanel(6)}
-                className={`px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap flex-shrink-0 ${
-                  activePanel === 6
-                    ? 'bg-gradient-to-r from-rose-600 to-pink-600 text-white shadow-md'
-                    : 'text-slate-300 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                <AlertTriangle className="w-3.5 h-3.5 text-pink-300 flex-shrink-0" />
-                <span className="hidden sm:inline">{isFlipped ? 'Back 7' : 'P7: Issues (3-4)'}</span>
-                <span className="sm:hidden">P7</span>
               </button>
             </div>
 
@@ -1286,11 +1511,11 @@ export default function ZigzagBrochure() {
                   onClick={() => handleToggleFold('accordion')}
                   className={`px-2 sm:px-3 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 sm:gap-1.5 transition ${
                     foldMode === 'accordion'
-                      ? 'bg-gradient-to-r from-pink-600 to-rose-600 text-white shadow-md ring-1 ring-pink-400/50'
+                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md ring-1 ring-emerald-400/50'
                       : 'text-slate-300 hover:text-white hover:bg-white/10'
                   }`}
                 >
-                  <Sparkles className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-pink-300" />
+                  <Sparkles className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-emerald-300" />
                   <span>Zigzag</span>
                 </button>
 
@@ -1298,11 +1523,11 @@ export default function ZigzagBrochure() {
                   onClick={() => handleToggleFold('unfolded')}
                   className={`px-2 sm:px-3 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 sm:gap-1.5 transition ${
                     foldMode === 'unfolded'
-                      ? 'bg-gradient-to-r from-rose-600 to-amber-600 text-white shadow-md ring-1 ring-rose-400/50'
+                      ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-md ring-1 ring-amber-400/50'
                       : 'text-slate-300 hover:text-white hover:bg-white/10'
                   }`}
                 >
-                  <BookOpen className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-amber-300" />
+                  <BookOpen className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-amber-200" />
                   <span className="hidden sm:inline">Unfold (Read All)</span>
                   <span className="sm:hidden">Unfold</span>
                 </button>
@@ -1326,15 +1551,15 @@ export default function ZigzagBrochure() {
                 </button>
                 <button
                   onClick={handleResetCamera}
-                  title="Reset View"
+                  title="Reset Stage View"
                   className="p-1 sm:p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => setUiCollapsed(true)}
-                  title="Hide Controls (Unobstructed Full View)"
-                  className="px-1.5 sm:px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-semibold text-slate-400 hover:text-pink-300 hover:bg-white/10 transition flex items-center gap-1"
+                  title="Hide Controls (Unobstructed Stage View)"
+                  className="px-1.5 sm:px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-semibold text-slate-400 hover:text-amber-300 hover:bg-white/10 transition flex items-center gap-1"
                 >
                   <EyeOff className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Hide</span>
@@ -1345,31 +1570,21 @@ export default function ZigzagBrochure() {
         )}
       </div>
 
-      {/* Floating Panel Detail & Reading HUD (Top Right Drawer - Mobile Friendly) */}
+      {/* Floating Panel Detail & Reading HUD (Top Right Drawer) */}
       {infoOpen && (
-        <aside className="absolute top-14 sm:top-20 right-2 sm:right-4 left-2 sm:left-auto w-auto sm:w-96 max-w-[calc(100vw-1rem)] sm:max-w-md max-h-[calc(100vh-8rem)] overflow-y-auto bg-black/90 backdrop-blur-2xl p-4 sm:p-5 rounded-3xl border border-pink-500/30 shadow-2xl text-slate-200 scrollbar-thin scrollbar-thumb-pink-500/30 z-30">
+        <aside className="absolute top-14 sm:top-20 right-2 sm:right-4 left-2 sm:left-auto w-auto sm:w-96 max-w-[calc(100vw-1rem)] sm:max-w-md max-h-[calc(100vh-8rem)] overflow-y-auto bg-black/90 backdrop-blur-2xl p-4 sm:p-5 rounded-3xl border border-amber-500/30 shadow-2xl text-slate-200 z-30">
           <div className="flex items-center justify-between pb-3 border-b border-white/10">
-            <span className="text-xs font-bold uppercase tracking-widest text-pink-400 flex items-center gap-1.5 truncate">
+            <span className="text-xs font-bold uppercase tracking-widest text-amber-400 flex items-center gap-1.5 truncate">
               <ZoomIn className="w-3.5 h-3.5 flex-shrink-0" />
               {isFlipped
                 ? activePanel === null
-                  ? '7-Segment Back Spread'
+                  ? '5-Panel Back Spread'
                   : `Back Side • Panel ${activePanel + 1}`
                 : activePanel === 0
-                ? 'Panel 1 • ICT Policies & Issues'
-                : activePanel === 1
-                ? 'Panel 2 • Definition'
-                : activePanel === 2
-                ? 'Panel 3 • ICT Policies'
-                : activePanel === 3
-                ? 'Panel 4 • ICT Policies (Cont.)'
-                : activePanel === 4
-                ? 'Panel 5 • ICT Issues'
-                : activePanel === 5
-                ? 'Panel 6 • ICT Issues'
-                : activePanel === 6
-                ? 'Panel 7 • ICT Issues (Cont.)'
-                : '7-Segment Brochure Outline'}
+                ? 'Panel 1 • Title Cover'
+                : currentSection
+                ? `Panel ${activePanel! + 1} • ${currentSection.shortLabel}`
+                : '5-Panel Chart Outline'}
             </span>
             <div className="flex items-center gap-2 flex-shrink-0">
               <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 bg-white/10 px-2 py-0.5 rounded-full whitespace-nowrap">
@@ -1386,197 +1601,94 @@ export default function ZigzagBrochure() {
           </div>
 
           <div className="mt-4 space-y-3">
-            {/* FRONT VIEWS */}
+            {/* Cover / Full Outline View */}
             {!isFlipped && (activePanel === 0 || activePanel === null) && (
-              <div className="p-3.5 rounded-2xl bg-gradient-to-br from-sky-950/60 to-slate-950/40 border border-sky-500/30">
-                <h3 className="font-bold text-base text-sky-100 uppercase tracking-wide">ICT POLICIES AND ISSUES</h3>
-                <div className="mt-3 pt-2.5 border-t border-sky-500/20">
-                  <div className="text-[11px] font-semibold text-sky-400 uppercase tracking-wider mb-2 flex items-center gap-1">
-                    <Users className="w-3 h-3" />
-                    MEMBERS :
+              <div className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-950/60 to-slate-950/40 border border-emerald-500/30 space-y-3">
+                <h3 className="font-bold text-sm text-amber-100 uppercase tracking-wide leading-relaxed">
+                  {MAIN_CHART_TITLE}
+                </h3>
+                <div className="pt-2.5 border-t border-emerald-500/20 space-y-2">
+                  <div className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">
+                    Chart Sections
                   </div>
-                  <ul className="text-xs space-y-1 text-slate-300">
-                    <li className="bg-black/30 px-2.5 py-1 rounded-lg border border-sky-500/10">Romacula, Romnick</li>
-                    <li className="bg-black/30 px-2.5 py-1 rounded-lg border border-sky-500/10">Ramal, Jenelly</li>
-                    <li className="bg-black/30 px-2.5 py-1 rounded-lg border border-sky-500/10">Timbal, Angela</li>
-                    <li className="bg-black/30 px-2.5 py-1 rounded-lg border border-sky-500/10">Precioso, Rosemarie</li>
-                    <li className="bg-black/30 px-2.5 py-1 rounded-lg border border-sky-500/10">Sanchez, Jocine</li>
-                    <li className="bg-black/30 px-2.5 py-1 rounded-lg border border-sky-500/10">Tabugon, Rhea Jane</li>
-                    <li className="bg-black/30 px-2.5 py-1 rounded-lg border border-sky-500/10">Sabado, Charlene</li>
-                    <li className="bg-black/30 px-2.5 py-1 rounded-lg border border-sky-500/10">Quijas, Jeramel</li>
-                  </ul>
+                  {CHART_SECTIONS.map((sec, idx) => (
+                    <button
+                      key={sec.title}
+                      type="button"
+                      onClick={() => handleSelectPanel((idx + 1) as ActivePanel)}
+                      className="w-full p-2.5 bg-black/40 rounded-xl border border-white/10 hover:bg-white/10 transition flex items-center justify-between text-xs text-slate-200"
+                    >
+                      <span className="font-semibold truncate">
+                        P{idx + 2}: {sec.shortLabel}
+                      </span>
+                      <span className="text-[10px] text-amber-300 flex-shrink-0">View</span>
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
 
-            {!isFlipped && activePanel === 1 && (
-              <div className="p-3.5 rounded-2xl bg-gradient-to-br from-purple-950/60 to-indigo-950/40 border border-purple-500/30 space-y-3">
+            {/* Specific Section Panels (Panels 2 - 5) */}
+            {!isFlipped && currentSection && (
+              <div
+                className={`p-3.5 rounded-2xl bg-gradient-to-br ${
+                  activePanel === 1
+                    ? 'from-emerald-950/60 border-emerald-500/30'
+                    : activePanel === 2
+                    ? 'from-teal-950/60 border-teal-500/30'
+                    : activePanel === 3
+                    ? 'from-amber-950/60 border-amber-500/30'
+                    : 'from-rose-950/60 border-rose-500/30'
+                } to-slate-950/40 border space-y-2.5`}
+              >
                 <div>
-                  <h3 className="font-bold text-base text-purple-100 uppercase tracking-wide">DEFINITION</h3>
-                  <p className="text-xs text-purple-300/80 mt-0.5">Foundations of ICT Governance & Digital Risks</p>
+                  <h3 className="font-bold text-sm text-white uppercase tracking-wide">
+                    {currentSection.title}
+                  </h3>
+                  <p className="text-[11px] text-slate-300 mt-0.5">{currentSection.subtitle}</p>
                 </div>
-                <div className="p-2.5 bg-black/40 rounded-xl border border-sky-500/30 text-xs space-y-1">
-                  <span className="font-bold text-sky-300 block">ICT Policies:</span>
-                  <p className="text-slate-300 leading-relaxed">
-                    Official rules, legal regulations, institutional principles, and standardized guidelines established to govern, protect, and direct the proper, safe, and ethical use of Information and Communications Technology.
-                  </p>
-                </div>
-                <div className="p-2.5 bg-black/40 rounded-xl border border-rose-500/30 text-xs space-y-1">
-                  <span className="font-bold text-rose-300 block">ICT Issues:</span>
-                  <p className="text-slate-300 leading-relaxed">
-                    Digital risks, ethical conflicts, harms, and social challenges that arise from the misuse, vulnerability, lack of regulation, or irresponsible application of computer systems, networks, and online platforms.
-                  </p>
+
+                <div className="space-y-2 pt-1">
+                  {currentSection.bullets.map((b) => (
+                    <div
+                      key={b.heading}
+                      className="p-2.5 bg-black/40 rounded-xl border border-white/10 text-xs space-y-1"
+                    >
+                      <span
+                        className={`font-bold block ${
+                          activePanel === 1
+                            ? 'text-emerald-300'
+                            : activePanel === 2
+                            ? 'text-teal-300'
+                            : activePanel === 3
+                            ? 'text-amber-300'
+                            : 'text-rose-300'
+                        }`}
+                      >
+                        • {b.heading}:
+                      </span>
+                      <p className="text-slate-300 leading-relaxed">{b.body}</p>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
 
-            {!isFlipped && activePanel === 2 && (
-              <div className="p-3.5 rounded-2xl bg-gradient-to-br from-blue-950/60 to-slate-950/40 border border-blue-500/30 space-y-3">
-                <div>
-                  <h3 className="font-bold text-base text-blue-100 uppercase tracking-wide">ICT POLICIES (PART 1)</h3>
-                  <p className="text-xs text-sky-300/80 mt-0.5">Policies 1 & 2 • Definitions & Safeguards</p>
-                </div>
-                <div className="p-2.5 bg-black/40 rounded-xl border border-sky-500/30 text-xs space-y-1.5">
-                  <span className="font-bold text-sky-300 block text-sm">1. DATA PRIVACY</span>
-                  <p className="text-slate-300 leading-relaxed">
-                    <strong>Definition:</strong> Regulates how personal data is collected, stored, and shared, safeguarding confidential records, identities, and passwords from unauthorized disclosure or surveillance.
-                  </p>
-                  <p className="text-[11px] text-sky-200/80">
-                    • Requires explicit user consent before gathering identifiable data and mandates strict data protection compliance.
-                  </p>
-                </div>
-                <div className="p-2.5 bg-black/40 rounded-xl border border-teal-500/30 text-xs space-y-1.5">
-                  <span className="font-bold text-teal-300 block text-sm">2. ANTI-CYBERCRIME</span>
-                  <p className="text-slate-300 leading-relaxed">
-                    <strong>Definition:</strong> Enforces legal safeguards and technical security measures against illegal system intrusions, malicious hacking, identity theft, malware distribution, and cyber offenses.
-                  </p>
-                  <p className="text-[11px] text-teal-200/80">
-                    • Implements defensive authentication, firewalls, and criminal accountability for cyber intrusions.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {!isFlipped && activePanel === 3 && (
-              <div className="p-3.5 rounded-2xl bg-gradient-to-br from-teal-950/60 to-slate-950/40 border border-teal-500/30 space-y-3">
-                <div>
-                  <h3 className="font-bold text-base text-teal-100 uppercase tracking-wide">ICT POLICIES (PART 2)</h3>
-                  <p className="text-xs text-teal-300/80 mt-0.5">Policies 3 & 4 • Definitions & Guidelines</p>
-                </div>
-                <div className="p-2.5 bg-black/40 rounded-xl border border-amber-500/30 text-xs space-y-1.5">
-                  <span className="font-bold text-amber-300 block text-sm">3. COPYRIGHT</span>
-                  <p className="text-slate-300 leading-relaxed">
-                    <strong>Definition:</strong> Protects original digital, artistic, and literary creations, granting exclusive rights to creators while requiring proper attribution and prohibiting digital piracy.
-                  </p>
-                  <p className="text-[11px] text-amber-200/80">
-                    • Mandates citations for academic sources and upholds educational Fair Use boundaries.
-                  </p>
-                </div>
-                <div className="p-2.5 bg-black/40 rounded-xl border border-purple-500/30 text-xs space-y-1.5">
-                  <span className="font-bold text-purple-300 block text-sm">4. RESPONSIBLE USE OF TECHNOLOGY</span>
-                  <p className="text-slate-300 leading-relaxed">
-                    <strong>Definition:</strong> Outlines standards for ethical digital citizenship, academic integrity, respect for community guidelines, and constructive use of technology devices and networks.
-                  </p>
-                  <p className="text-[11px] text-purple-200/80">
-                    • Promotes empathy, constructive online behavior, and zero tolerance for digital cheating or abuse.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {!isFlipped && activePanel === 4 && (
-              <div className="p-3.5 rounded-2xl bg-gradient-to-br from-amber-950/60 to-slate-950/40 border border-amber-500/30 space-y-2.5">
-                <div>
-                  <h3 className="font-bold text-base text-amber-100 uppercase tracking-wide">ICT ISSUES</h3>
-                  <p className="text-xs text-amber-300/80 mt-0.5">Digital Hazards, Harms & Ethical Dilemmas</p>
-                </div>
-                <div className="p-2.5 bg-black/40 rounded-xl border border-rose-500/30 text-xs space-y-1">
-                  <span className="font-bold text-rose-300 block">Definition of ICT Issues:</span>
-                  <p className="text-slate-300 leading-relaxed">
-                    Critical social hazards, psychological conflicts, legal violations, and security vulnerabilities that emerge from the unregulated, unethical, or negligent application of Information and Communications Technology.
-                  </p>
-                </div>
-                <div className="text-[11px] text-slate-300 space-y-1 pt-1">
-                  <p className="text-amber-300 font-semibold">The 4 Core Issues Studied:</p>
-                  <p>1. <strong>Cyberbullying:</strong> Online harassment, threats, and peer intimidation.</p>
-                  <p>2. <strong>Fake News:</strong> Fabricated stories misleading public understanding.</p>
-                  <p>3. <strong>Internet Addiction:</strong> Compulsive screen use harming daily health.</p>
-                  <p>4. <strong>Privacy Issues:</strong> Unauthorized harvesting and leaks of personal data.</p>
-                </div>
-              </div>
-            )}
-
-            {!isFlipped && activePanel === 5 && (
-              <div className="p-3.5 rounded-2xl bg-gradient-to-br from-rose-950/60 to-slate-950/40 border border-rose-500/30 space-y-3">
-                <div>
-                  <h3 className="font-bold text-base text-rose-100 uppercase tracking-wide">ICT ISSUES (PART 1)</h3>
-                  <p className="text-xs text-rose-300/80 mt-0.5">Issues 1 & 2 • Definitions & Social Harms</p>
-                </div>
-                <div className="p-2.5 bg-black/40 rounded-xl border border-rose-500/30 text-xs space-y-1.5">
-                  <span className="font-bold text-rose-300 block text-sm">1. CYBERBULLYING</span>
-                  <p className="text-slate-300 leading-relaxed">
-                    <strong>Definition:</strong> The repeated and deliberate use of digital communication, messaging platforms, and social media to harass, threaten, intimidate, or humiliate peers online.
-                  </p>
-                  <p className="text-[11px] text-rose-200/80">
-                    • Causes severe emotional trauma and depression; requires reporting and empathy.
-                  </p>
-                </div>
-                <div className="p-2.5 bg-black/40 rounded-xl border border-orange-500/30 text-xs space-y-1.5">
-                  <span className="font-bold text-orange-300 block text-sm">2. FAKE NEWS</span>
-                  <p className="text-slate-300 leading-relaxed">
-                    <strong>Definition:</strong> Fabricated, deceptive, or intentionally distorted stories and headlines distributed across digital platforms to mislead the public, manipulate opinions, or cause alarm.
-                  </p>
-                  <p className="text-[11px] text-orange-200/80">
-                    • Viral sensationalism spreading confusion; countered by rigorous fact-checking.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {!isFlipped && activePanel === 6 && (
-              <div className="p-3.5 rounded-2xl bg-gradient-to-br from-pink-950/60 to-slate-950/40 border border-pink-500/30 space-y-3">
-                <div>
-                  <h3 className="font-bold text-base text-pink-100 uppercase tracking-wide">ICT ISSUES (PART 2)</h3>
-                  <p className="text-xs text-pink-300/80 mt-0.5">Issues 3 & 4 • Definitions & Social Harms</p>
-                </div>
-                <div className="p-2.5 bg-black/40 rounded-xl border border-amber-500/30 text-xs space-y-1.5">
-                  <span className="font-bold text-amber-300 block text-sm">3. INTERNET ADDICTION</span>
-                  <p className="text-slate-300 leading-relaxed">
-                    <strong>Definition:</strong> Compulsive, excessive screen time and digital device dependency that damages daily routines, sleep quality, physical health, and academic concentration.
-                  </p>
-                  <p className="text-[11px] text-amber-200/80">
-                    • Addictive feedback loops leading to sleep deficit and real-world disconnection.
-                  </p>
-                </div>
-                <div className="p-2.5 bg-black/40 rounded-xl border border-pink-500/30 text-xs space-y-1.5">
-                  <span className="font-bold text-pink-300 block text-sm">4. PRIVACY ISSUES</span>
-                  <p className="text-slate-300 leading-relaxed">
-                    <strong>Definition:</strong> Security vulnerabilities, unauthorized personal data harvesting, surveillance, and identity disclosures that compromise user rights and confidential information.
-                  </p>
-                  <p className="text-[11px] text-pink-200/80">
-                    • Involves doxxing, identity theft, and corporate data broker harvesting without user consent.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* BACK SIDE VIEWS */}
+            {/* Back Side View */}
             {isFlipped && (
               <div className="p-3.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-white/10 text-xs text-slate-300 space-y-2">
                 <h3 className="font-bold text-base text-white">Back Side Spread</h3>
-                <p className="text-slate-400">7-Segment Zigzag Accordion Backing</p>
-                <div className="p-2.5 bg-black/40 rounded-lg">Panel {activePanel !== null ? activePanel + 1 : 'All'} Back Side</div>
+                <p className="text-slate-400">
+                  Symmetrical 5-Panel Zigzag Accordion Chart Backing
+                </p>
+                <div className="p-2.5 bg-black/40 rounded-lg">
+                  Panel {activePanel !== null ? activePanel + 1 : 'All'} Back Side
+                </div>
               </div>
             )}
           </div>
         </aside>
       )}
-
-      {/* Interactive Activity (QR Code Guessing Game) Modal */}
-      <ActivityPresenterModal
-        isOpen={activityOpen}
-        onClose={() => setActivityOpen(false)}
-      />
     </div>
   );
 }

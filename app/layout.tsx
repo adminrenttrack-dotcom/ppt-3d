@@ -2,8 +2,9 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'ICT Policies and Issues | 3D Zigzag Accordion Brochure in Classroom',
-  description: 'Interactive 3D Accordion Brochure in a realistic ICT classroom scene showcasing ICT Policies, Issues, and official group members.',
+  title: 'Animals & Plant’s Function and Its Importance to Humans | 3D School Stage Zigzag Chart',
+  description:
+    'Interactive 3D Zigzag Accordion Chart displayed on a school auditorium stage covering Plants Function, Caring for Plants, Animals Function, and Caring for Animals.',
 };
 
 export const viewport: Viewport = {
